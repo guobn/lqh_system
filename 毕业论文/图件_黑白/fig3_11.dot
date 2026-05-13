@@ -1,0 +1,42 @@
+digraph G {
+  graph [rankdir=TB, bgcolor=white, nodesep=0.35, ranksep=0.45, pad=0.25];
+  node [fontname="SimSun", fontsize=13, color=black, style=solid, fillcolor=white];
+  edge [fontname="SimSun", fontsize=12, color=black, arrowsize=0.8];
+
+start [shape=oval, label="开始"];
+in1 [shape=parallelogram, label="模拟器启动并建立连接"];
+p1 [shape=box, label="生成各类模拟监测数据"];
+p2 [shape=box, label="序列化后通过实时连接发送"];
+p3 [shape=box, label="中间件接收并反序列化"];
+d1 [shape=diamond, label="数据格式是否有效"];
+p4 [shape=box, label="批量处理并匹配传感器编码"];
+d2 [shape=diamond, label="传感器是否存在"];
+p5 [shape=box, label="映射为宽表监测数据"];
+p6 [shape=box, label="调用报警服务进行阈值判断"];
+d3 [shape=diamond, label="是否超限"];
+p7 [shape=box, label="生成报警记录并直接入库"];
+d4 [shape=diamond, label="是否到达采样窗口"];
+p8 [shape=box, label="批量写入监测数据表"];
+p9 [shape=box, label="缓存保留"];
+p10 [shape=box, label="构造实时数据对象并广播"];
+p11 [shape=box, label="推送到前端并写入监测日志"];
+p12 [shape=box, label="记录未匹配日志并跳过"];
+end [shape=oval, label="结束"];
+start -> in1 -> p1 -> p2 -> p3 -> d1;
+d1 -> p4 [label="是"];
+d1 -> end [label="否"];
+p4 -> d2;
+d2 -> p5 [label="是"];
+d2 -> p12 [label="否"];
+p12 -> end;
+p5 -> p6 -> d3;
+d3 -> p7 [label="是"];
+d3 -> d4 [label="否"];
+p7 -> p10;
+d4 -> p8 [label="是"];
+d4 -> p9 [label="否"];
+p8 -> p10;
+p9 -> p10;
+p10 -> p11 -> end;
+
+}

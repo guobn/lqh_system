@@ -1,0 +1,1270 @@
+@using BridgeVibrateDataSystem.Models.Sensor
+@using BridgeVibrateDataSystem.Models.Simulation
+@using BridgeVibrateDataSystem.Services
+@{
+    ViewData["Title"] = "传感器模拟器控制面板";
+
+    var currentBridgeId = ViewBag.CurrentBridgeId as int? ?? 0;
+    var bridgeParameters = ViewBag.BridgeParameters as BridgeParameters;
+    var sensors = ViewBag.Sensors as List<SensorConfiguration> ?? new List<SensorConfiguration>();
+    var status = ViewBag.Status as SimulationStatus ?? new SimulationStatus();
+    var parameters = ViewBag.Parameters as SimulationParameters ?? new SimulationParameters
+    {
+        Bridge = bridgeParameters ?? new BridgeParameters(),
+        Environment = new EnvironmentParameters(),
+        Vehicle = new VehicleParameters(),
+        Mode = SceneMode.NormalTraffic
+    };
+
+    var vibrationSensors = sensors.Where(s => s.SensorType == "Vibration").ToList();
+    var temperatureSensors = sensors.Where(s => s.SensorType == "Temperature").ToList();
+    var humiditySensors = sensors.Where(s => s.SensorType == "Humidity").ToList();
+    var windSensors = sensors.Where(s => s.SensorType == "WindSpeed").ToList();
+    var trafficSensors = sensors.Where(s => s.SensorType == "Traffic").ToList();
+    var rainfallSensors = sensors.Where(s => s.SensorType == "Rainfall").ToList();
+}
+
+<style>
+    .page-shell { max-width: 1800px; margin: 0 auto; }
+    .panel-sticky { position: sticky; top: 1rem; max-height: calc(100vh - 1.5rem); overflow-y: auto; padding-right: 0.35rem; }
+    .panel-sticky::-webkit-scrollbar { width: 8px; }
+    .panel-sticky::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .panel-card { border-radius: 0.9rem; overflow: hidden; }
+    .panel-card .card-header { font-weight: 600; padding: 0.8rem 1rem; }
+    .panel-card .card-body { padding: 1rem; }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.65rem; }
+    .summary-item { border: 1px solid #e5e7eb; border-radius: 0.75rem; padding: 0.7rem 0.75rem; background: #fff; min-height: 78px; }
+    .summary-label { color: #6b7280; font-size: 0.85rem; margin-bottom: 0.25rem; }
+    .summary-value { font-size: 1.05rem; font-weight: 600; }
+    .impact-hint { color: #64748b; font-size: 0.8rem; margin-top: 0.35rem; }
+    .sensor-status-list { max-height: 300px; overflow: auto; }
+    .sensor-status-row + .sensor-status-row { margin-top: 0.5rem; }
+    .metric-card { border-radius: 0.8rem; border: 1px solid #e5e7eb; }
+    .metric-card .metric-label { color: #6b7280; font-size: 0.85rem; }
+    .metric-card .metric-value { font-size: 1.35rem; font-weight: 700; }
+    .flash-update { animation: flash-card 2.2s ease; }
+    .control-summary { border: 1px solid #dbeafe; background: #f8fbff; border-radius: 0.85rem; padding: 0.85rem; }
+    .control-summary strong { color: #1d4ed8; }
+    .chart-card .card-body { padding: 0.75rem 0 0 0; }
+    .chart-card canvas { min-height: 340px; }
+    @@media (max-width: 1599.98px) {
+        .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .chart-card canvas { min-height: 300px; }
+    }
+    @@media (max-width: 1199.98px) {
+        .panel-sticky { position: static; max-height: none; overflow: visible; padding-right: 0; }
+        .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .chart-card canvas { min-height: 280px; }
+    }
+    @@media (max-width: 767.98px) {
+        .summary-grid { grid-template-columns: 1fr; }
+        .panel-card .card-body { padding: 0.85rem; }
+        .chart-card canvas { min-height: 240px; }
+    }
+    @@keyframes flash-card {
+        0% { box-shadow: 0 0 0 rgba(59, 130, 246, 0); transform: translateY(0); }
+        25% { box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22); transform: translateY(-1px); }
+        100% { box-shadow: 0 0 0 rgba(59, 130, 246, 0); transform: translateY(0); }
+    }
+</style>
+
+<div class="container-fluid py-3 page-shell">
+    <div class="row g-4">
+        <div class="col-12 col-xxl-3 col-xl-4">
+            <div class="panel-sticky">
+                <div class="card panel-card mb-4">
+                    <div class="card-header bg-primary text-white">运行控制</div>
+                    <div class="card-body">
+                        <div class="summary-grid mb-3">
+                            <div class="summary-item">
+                                <div class="summary-label">模拟器状态</div>
+                                <div class="summary-value">
+                                    <span id="simStatus" class="badge @(status.IsRunning ? "bg-success" : "bg-secondary")">@(status.IsRunning ? "运行中" : "未运行")</span>
+                                </div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="summary-label">WebSocket 状态</div>
+                                <div class="summary-value">
+                                    <span id="wsStatus" class="badge @(status.IsWebSocketConnected ? "bg-success" : "bg-secondary")">@(status.IsWebSocketConnected ? "已连接" : "未连接")</span>
+                                </div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="summary-label">当前场景</div>
+                                <div class="summary-value" id="sceneLabel">@status.CurrentMode</div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="summary-label">当前异常</div>
+                                <div class="summary-value" id="anomalyLabel">@(string.IsNullOrWhiteSpace(status.LastAnomaly) ? "无" : status.LastAnomaly)</div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="summary-label">桥梁 ID</div>
+                                <div class="summary-value" id="bridgeIdLabel">@(currentBridgeId > 0 ? currentBridgeId.ToString() : "未选择")</div>
+                            </div>
+                            <div class="summary-item">
+                                <div class="summary-label">传感器数量</div>
+                                <div class="summary-value"><span id="sensorCount">@sensors.Count</span> 个</div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 mb-3">
+                            <button type="button" class="btn btn-success flex-fill" id="btnStart">启动模拟</button>
+                            <button type="button" class="btn btn-danger flex-fill" id="btnStop">停止模拟</button>
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label">WebSocket 服务地址</label>
+                            <input type="text" class="form-control" id="wsServer" value="ws://localhost:5103/ws">
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-outline-success flex-fill" id="btnConnect">连接</button>
+                            <button type="button" class="btn btn-outline-danger flex-fill" id="btnDisconnect">断开</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card panel-card mb-4">
+                    <div class="card-header bg-info text-white">场景与参数控制</div>
+                    <div class="card-body">
+                        <div class="control-summary mb-3">
+                            <div class="mb-1"><strong>当前场景：</strong><span id="sceneSummary">@parameters.Mode</span></div>
+                            <div class="mb-1"><strong>环境摘要：</strong><span id="environmentSummary">温度 @parameters.Environment.Temperature.ToString("0.0")°C，湿度 @parameters.Environment.Humidity.ToString("0.0")%，风速 @parameters.Environment.WindSpeed.ToString("0.0") m/s，雨强 @parameters.Environment.RainIntensity.ToString("0.0")</span></div>
+                            <div class="mb-1"><strong>车流摘要：</strong><span id="trafficSummary">交通强度 @parameters.Vehicle.TrafficIntensity.ToString("0.0")</span></div>
+                            <div><strong>结构状态：</strong><span id="damageSummary">损伤 @((status.CurrentStructuralDamage * 100).ToString("0"))%，异常 @(string.IsNullOrWhiteSpace(status.LastAnomaly) ? "无" : status.LastAnomaly)</span></div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">场景模式</label>
+                            <select class="form-select" id="sceneMode">
+                                <option value="0" selected="@(status.CurrentMode == SceneMode.NormalTraffic ? "selected" : null)">正常交通</option>
+                                <option value="1" selected="@(status.CurrentMode == SceneMode.PeakHours ? "selected" : null)">高峰时段</option>
+                                <option value="2" selected="@(status.CurrentMode == SceneMode.LateNight ? "selected" : null)">深夜低流量</option>
+                                <option value="3" selected="@(status.CurrentMode == SceneMode.StrongWind ? "selected" : null)">强风天气</option>
+                                <option value="4" selected="@(status.CurrentMode == SceneMode.HighTemperature ? "selected" : null)">高温天气</option>
+                                <option value="5" selected="@(status.CurrentMode == SceneMode.Rainy ? "selected" : null)">降雨天气</option>
+                                <option value="7" selected="@(status.CurrentMode == SceneMode.Overload ? "selected" : null)">超载模拟</option>
+                                <option value="9" selected="@(status.CurrentMode == SceneMode.Custom ? "selected" : null)">自定义</option>
+                            </select>
+                            <div class="impact-hint">影响对象：温度 / 湿度 / 风速 / 交通 / 振动 / 位移 / 应变</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label mb-0">环境参数</label>
+                                <span class="text-muted small">影响：温度 / 湿度 / 风速 / 雨量，部分联动振动与应变</span>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label">温度 (°C)</label>
+                                    <input type="number" step="0.1" class="form-control" id="temperature" value="@parameters.Environment.Temperature">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">湿度 (%)</label>
+                                    <input type="number" step="0.1" class="form-control" id="humidity" value="@parameters.Environment.Humidity">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">风速 (m/s)</label>
+                                    <input type="number" step="0.1" class="form-control" id="windSpeed" value="@parameters.Environment.WindSpeed">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">雨强</label>
+                                    <input type="number" step="0.1" class="form-control" id="rainIntensity" value="@parameters.Environment.RainIntensity">
+                                </div>
+                            </div>
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" id="isRaining" @(parameters.Environment.IsRaining ? "checked" : null)>
+                                <label class="form-check-label" for="isRaining">启用降雨</label>
+                            </div>
+                            <input type="hidden" id="pressure" value="@parameters.Environment.Pressure">
+                            <button class="btn btn-primary mt-3 w-100" id="btnUpdateEnvironment">应用环境参数</button>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label mb-0">车流参数</label>
+                                <span class="text-muted small">影响：交通 / 振动 / 位移 / 应变</span>
+                            </div>
+                            <input type="range" class="form-range" min="0.1" max="3" step="0.1" id="trafficIntensity" value="@parameters.Vehicle.TrafficIntensity">
+                            <div class="text-muted small">当前交通强度：<span id="trafficIntensityInputValue">@parameters.Vehicle.TrafficIntensity.ToString("0.0")</span></div>
+                            <input type="hidden" id="avgSpeed" value="@parameters.Vehicle.AverageSpeed">
+                            <input type="hidden" id="carRatio" value="@parameters.Vehicle.CarRatio">
+                            <input type="hidden" id="truckRatio" value="@parameters.Vehicle.TruckRatio">
+                            <input type="hidden" id="heavyTruckRatio" value="@parameters.Vehicle.HeavyTruckRatio">
+                            <button class="btn btn-primary mt-3 w-100" id="btnUpdateVehicle">应用车流参数</button>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label mb-0">结构损伤</label>
+                                <span class="text-muted small">影响：频率 / 位移 / 应变 / 振动状态</span>
+                            </div>
+                            <input type="range" class="form-range" min="0" max="100" id="structuralDamage" value="@((int)(status.CurrentStructuralDamage * 100))">
+                            <div class="text-muted small">当前损伤：<span id="structuralDamageValue">@((status.CurrentStructuralDamage * 100).ToString("0"))%</span></div>
+                            <button class="btn btn-warning mt-3 w-100" id="btnSetDamage">应用损伤程度</button>
+                        </div>
+
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label class="form-label mb-0">全局异常</label>
+                                <span class="text-muted small">只保留真正会打到主数据流的异常入口</span>
+                            </div>
+                            <div class="d-grid gap-2">
+                                <button type="button" class="btn btn-outline-dark" data-anomaly="3">结构损伤异常</button>
+                                <button type="button" class="btn btn-outline-success" data-anomaly="4">清除异常</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card panel-card mb-4">
+                    <div class="card-header bg-secondary text-white">桥梁与配置状态</div>
+                    <div class="card-body">
+                        @if (currentBridgeId > 0 && bridgeParameters != null)
+                        {
+                            <div class="summary-grid mb-3">
+                                <div class="summary-item">
+                                    <div class="summary-label">桥梁 ID</div>
+                                    <div class="summary-value">@currentBridgeId</div>
+                                </div>
+                                <div class="summary-item">
+                                    <div class="summary-label">桥梁长度</div>
+                                    <div class="summary-value">@bridgeParameters.Length m</div>
+                                </div>
+                                <div class="summary-item">
+                                    <div class="summary-label">桥梁宽度</div>
+                                    <div class="summary-value">@bridgeParameters.Width m</div>
+                                </div>
+                                <div class="summary-item">
+                                    <div class="summary-label">固有频率</div>
+                                    <div class="summary-value">@bridgeParameters.NaturalFrequency Hz</div>
+                                </div>
+                                <div class="summary-item">
+                                    <div class="summary-label">阻尼比</div>
+                                    <div class="summary-value">@bridgeParameters.DampingRatio</div>
+                                </div>
+                                <div class="summary-item">
+                                    <div class="summary-label">雨量传感器</div>
+                                    <div class="summary-value">@rainfallSensors.Count 个</div>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-warning mb-3">当前还没有加载桥梁配置，请先在配置页选择桥梁并同步传感器。</div>
+                        }
+
+                        <div class="d-grid gap-2">
+                            <a class="btn btn-outline-primary flex-fill" href="/Configuration">桥梁配置管理</a>
+                            <a class="btn btn-outline-secondary flex-fill" href="/Configuration">传感器配置管理</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card panel-card">
+                    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                        <span>传感器状态</span>
+                        <span class="badge bg-light text-dark" id="statusCounts">在线 0 / 离线 0 / 故障 0</span>
+                    </div>
+                    <div class="card-body">
+                        @if (sensors.Count > 0)
+                        {
+                            <div id="sensorStatusList" class="sensor-status-list">
+                                @foreach (var sensor in sensors)
+                                {
+                                    <div class="sensor-status-row d-flex justify-content-between align-items-center p-2 border rounded">
+                                        <div>
+                                            <strong>@sensor.SensorId</strong>
+                                            <span class="badge bg-secondary ms-1">@sensor.SensorType</span>
+                                            <div class="text-muted small">@sensor.Location</div>
+                                        </div>
+                                        <span class="badge @(sensor.Status == SensorState.Online ? "bg-success" : sensor.Status == SensorState.Offline ? "bg-secondary" : "bg-danger")">
+                                            @(sensor.Status == SensorState.Online ? "在线" : sensor.Status == SensorState.Offline ? "离线" : "故障")
+                                        </span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-info mb-0">当前桥梁还没有同步传感器，请先去配置页完成传感器配置。</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xxl-9 col-xl-8">
+            <div class="card panel-card mb-4">
+                <div class="card-header bg-info text-white">实时运行摘要</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-xl-3 col-md-6">
+                            <div class="metric-card h-100 p-3 text-center" data-impact-group="summary">
+                                <div class="metric-label">最近更新时间</div>
+                                <div class="metric-value" id="lastUpdateTime">--:--:--</div>
+                            </div>
+                        </div>
+                        <div class="col-xl-3 col-md-6">
+                            <div class="metric-card h-100 p-3 text-center" data-impact-group="summary">
+                                <div class="metric-label">当前批次数量</div>
+                                <div class="metric-value" id="realtimeBatchCount">0</div>
+                            </div>
+                        </div>
+                        <div class="col-xl-3 col-md-6">
+                            <div class="metric-card h-100 p-3 text-center" data-impact-group="summary">
+                                <div class="metric-label">实时健康状态</div>
+                                <div class="metric-value" id="realtimeHealth">正常</div>
+                            </div>
+                        </div>
+                        <div class="col-xl-3 col-md-6">
+                            <div class="metric-card h-100 p-3 text-center" data-impact-group="summary">
+                                <div class="metric-label">面板实时连接</div>
+                                <div class="metric-value" id="panelSocketStatus">未连接</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card panel-card">
+                <div class="card-header bg-info text-white">实时数据展示</div>
+                <div class="card-body">
+                    <ul class="nav nav-tabs" id="sensorTabs" role="tablist">
+                        <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-vibration" type="button">振动与结构</button></li>
+                        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-temperature" type="button">温度</button></li>
+                        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-humidity" type="button">湿度</button></li>
+                        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-wind" type="button">风速</button></li>
+                        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-traffic" type="button">交通</button></li>
+                    </ul>
+
+                    <div class="tab-content pt-3">
+                        <div class="tab-pane fade show active" id="tab-vibration" role="tabpanel">
+                            @if (vibrationSensors.Count > 0)
+                            {
+                                <div class="alert alert-info">当前振动类传感器：@string.Join("，", vibrationSensors.Select(s => s.SensorId))</div>
+                                <div class="row g-3 mb-3">
+                                    <div class="col-md-3"><div class="metric-card p-3 text-center" data-impact-group="vibration"><div class="metric-label">加速度 X</div><div class="metric-value" id="accX">0.000</div><div class="text-muted small">m/s²</div></div></div>
+                                    <div class="col-md-3"><div class="metric-card p-3 text-center" data-impact-group="vibration"><div class="metric-label">加速度 Y</div><div class="metric-value" id="accY">0.000</div><div class="text-muted small">m/s²</div></div></div>
+                                    <div class="col-md-3"><div class="metric-card p-3 text-center" data-impact-group="vibration"><div class="metric-label">加速度 Z</div><div class="metric-value" id="accZ">0.000</div><div class="text-muted small">m/s²</div></div></div>
+                                    <div class="col-md-3"><div class="metric-card p-3 text-center" data-impact-group="vibration"><div class="metric-label">频率</div><div class="metric-value" id="freq">0.00</div><div class="text-muted small">Hz</div></div></div>
+                                    <div class="col-md-4"><div class="metric-card p-3 text-center" data-impact-group="vibration"><div class="metric-label">位移</div><div class="metric-value" id="disp">0 mm</div></div></div>
+                                    <div class="col-md-4"><div class="metric-card p-3 text-center" data-impact-group="vibration"><div class="metric-label">应变</div><div class="metric-value" id="strain">0 με</div></div></div>
+                                    <div class="col-md-4"><div class="metric-card p-3 text-center" data-impact-group="vibration"><div class="metric-label">结构状态</div><div class="metric-value" id="vibStatus">NORMAL</div></div></div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="alert alert-info">当前桥梁没有振动类传感器。</div>
+                            }
+                            <div class="card chart-card">
+                                <div class="card-header">振动趋势</div>
+                                <div class="card-body"><canvas id="vibrationChart"></canvas></div>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="tab-temperature" role="tabpanel">
+                            <div class="row g-3 mb-3">
+                                @if (temperatureSensors.Count > 0)
+                                {
+                                    foreach (var sensor in temperatureSensors)
+                                    {
+                                        var key = sensor.SensorId.Replace("-", "_");
+                                        <div class="col-md-4">
+                                            <div class="metric-card p-3 text-center" data-impact-group="temperature">
+                                                <div class="metric-label">@sensor.Location</div>
+                                                <div class="fw-semibold mb-1">@sensor.SensorId</div>
+                                                <div class="metric-value" id="sensor_@key">-- °C</div>
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <div class="col-12"><div class="alert alert-info">当前桥梁没有温度类传感器。</div></div>
+                                }
+                            </div>
+                            <div class="card chart-card">
+                                <div class="card-header">温度趋势</div>
+                                <div class="card-body"><canvas id="temperatureChart"></canvas></div>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="tab-humidity" role="tabpanel">
+                            <div class="row g-3 mb-3">
+                                @if (humiditySensors.Count > 0)
+                                {
+                                    foreach (var sensor in humiditySensors)
+                                    {
+                                        var key = sensor.SensorId.Replace("-", "_");
+                                        <div class="col-md-4">
+                                            <div class="metric-card p-3 text-center" data-impact-group="humidity">
+                                                <div class="metric-label">@sensor.Location</div>
+                                                <div class="fw-semibold mb-1">@sensor.SensorId</div>
+                                                <div class="metric-value" id="sensor_@key">-- %</div>
+                                            </div>
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <div class="col-12"><div class="alert alert-info">当前桥梁没有湿度类传感器。</div></div>
+                                }
+                            </div>
+                            <div class="card chart-card">
+                                <div class="card-header">湿度趋势</div>
+                                <div class="card-body"><canvas id="humidityChart"></canvas></div>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="tab-wind" role="tabpanel">
+                            <div class="row g-3 mb-3">
+                                @if (windSensors.Count > 0)
+                                {
+                                    foreach (var sensor in windSensors)
+                                    {
+                                        var key = sensor.SensorId.Replace("-", "_");
+                                        <div class="col-md-4">
+                                            <div class="metric-card p-3 text-center" data-impact-group="wind">
+                                                <div class="metric-label">@sensor.Location</div>
+                                                <div class="fw-semibold mb-1">@sensor.SensorId</div>
+                                                <div class="metric-value" id="sensor_@key">-- m/s</div>
+                                            </div>
+                                        </div>
+                                    }
+                                    <div class="col-md-4">
+                                        <div class="metric-card p-3 text-center" data-impact-group="wind">
+                                            <div class="metric-label">风向</div>
+                                            <div class="metric-value" id="windDirection">0°</div>
+                                        </div>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="col-12"><div class="alert alert-info">当前桥梁没有风速类传感器。</div></div>
+                                }
+                            </div>
+                            <div class="card chart-card">
+                                <div class="card-header">风速趋势</div>
+                                <div class="card-body"><canvas id="windChart"></canvas></div>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="tab-traffic" role="tabpanel">
+                            <div class="row g-3 mb-3">
+                                @if (trafficSensors.Count > 0)
+                                {
+                                    foreach (var sensor in trafficSensors)
+                                    {
+                                        var key = sensor.SensorId.Replace("-", "_");
+                                        <div class="col-md-4">
+                                            <div class="metric-card p-3 text-center" data-impact-group="traffic">
+                                                <div class="metric-label">@sensor.Location</div>
+                                                <div class="fw-semibold mb-1">@sensor.SensorId</div>
+                                                <div class="metric-value" id="sensor_@key">0</div>
+                                                <div class="text-muted small">车辆数</div>
+                                            </div>
+                                        </div>
+                                    }
+                                    <div class="col-md-4"><div class="metric-card p-3 text-center" data-impact-group="traffic"><div class="metric-label">当前均速</div><div class="metric-value" id="avgSpeedValue">0 km/h</div></div></div>
+                                    <div class="col-md-4"><div class="metric-card p-3 text-center" data-impact-group="traffic"><div class="metric-label">交通强度</div><div class="metric-value" id="trafficIntensityValue">@parameters.Vehicle.TrafficIntensity.ToString("0.0")</div></div></div>
+                                }
+                                else
+                                {
+                                    <div class="col-12"><div class="alert alert-info">当前桥梁没有交通类传感器。</div></div>
+                                }
+                            </div>
+                            <div class="card chart-card">
+                                <div class="card-header">交通趋势</div>
+                                <div class="card-body"><canvas id="trafficChart"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const initialSensors = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+            sensors.Select(s => new { sensorId = s.SensorId, sensorType = s.SensorType, location = s.Location })));
+        const sensorMetaMap = new Map();
+        const sensorGroups = {
+            vibration: [],
+            temperature: [],
+            humidity: [],
+            wind: [],
+            traffic: []
+        };
+        const groupConfigs = {
+            vibration: { sensorType: 'Vibration', cardContainerId: 'vibrationSensorCards', emptyStateId: 'vibrationEmptyState', tabId: 'tab-vibration', colors: ['#ef4444', '#2563eb', '#8b5cf6', '#14b8a6'], unit: 'm/s²', valueLabel: 'Z向加速度' },
+            temperature: { sensorType: 'Temperature', cardContainerId: 'temperatureSensorCards', emptyStateId: 'temperatureEmptyState', tabId: 'tab-temperature', colors: ['#ef4444', '#f59e0b', '#8b5cf6', '#ec4899'], unit: '°C', valueLabel: '温度' },
+            humidity: { sensorType: 'Humidity', cardContainerId: 'humiditySensorCards', emptyStateId: 'humidityEmptyState', tabId: 'tab-humidity', colors: ['#0ea5e9', '#14b8a6', '#6366f1', '#06b6d4'], unit: '%', valueLabel: '湿度' },
+            wind: { sensorType: 'WindSpeed', cardContainerId: 'windSensorCards', emptyStateId: 'windEmptyState', tabId: 'tab-wind', colors: ['#f59e0b', '#16a34a', '#0ea5e9', '#6366f1'], unit: 'm/s', valueLabel: '风速' },
+            traffic: { sensorType: 'Traffic', cardContainerId: 'trafficSensorCards', emptyStateId: 'trafficEmptyState', tabId: 'tab-traffic', colors: ['#dc2626', '#2563eb', '#16a34a', '#9333ea'], unit: '辆', valueLabel: '车辆数' }
+        };
+        const latestSensorValues = new Map();
+
+        const sceneLabels = {
+            0: '正常交通',
+            1: '高峰时段',
+            2: '深夜低流量',
+            3: '强风天气',
+            4: '高温天气',
+            5: '降雨天气',
+            7: '超载模拟',
+            9: '自定义'
+        };
+
+        const sceneEffectGroups = {
+            0: ['traffic', 'vibration'],
+            1: ['traffic', 'vibration'],
+            2: ['traffic', 'vibration'],
+            3: ['wind', 'vibration'],
+            4: ['temperature', 'vibration'],
+            5: ['humidity', 'wind', 'vibration'],
+            7: ['traffic', 'vibration'],
+            9: ['summary']
+        };
+
+        let wsStatusCheckInterval = null;
+        let statusRefreshInterval = null;
+        let panelSocket = null;
+
+        function sanitizeSensorId(sensorId) {
+            return String(sensorId).replace(/-/g, '_');
+        }
+
+        function setText(id, value) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.textContent = value;
+            }
+        }
+
+        function flashGroups(groups) {
+            groups.forEach(group => {
+                document.querySelectorAll(`[data-impact-group="${group}"]`).forEach(el => {
+                    el.classList.remove('flash-update');
+                    void el.offsetWidth;
+                    el.classList.add('flash-update');
+                });
+            });
+        }
+
+        function buildDatasets(sensorIds, colorList) {
+            return sensorIds.map((sensorId, index) => ({
+                label: sensorId,
+                data: [],
+                borderColor: colorList[index % colorList.length],
+                backgroundColor: colorList[index % colorList.length],
+                tension: 0.15
+            }));
+        }
+
+        function normalizeSensorType(sensorType) {
+            const type = String(sensorType || '');
+            if (type === 'WindDirection') return 'WindSpeed';
+            if (type === 'TrafficFlow' || type === 'TrafficIntensity' || type === 'VehicleSpeed') return 'Traffic';
+            return type;
+        }
+
+        function groupKeyForSensorType(sensorType) {
+            const normalized = normalizeSensorType(sensorType);
+            return Object.keys(groupConfigs).find(key => groupConfigs[key].sensorType === normalized) || null;
+        }
+
+        function getOrCreateSensorMeta(sensorId, sensorType, location) {
+            const key = String(sensorId || '');
+            if (!key) return null;
+
+            const existing = sensorMetaMap.get(key) || {};
+            const merged = {
+                sensorId: key,
+                sensorType: normalizeSensorType(sensorType || existing.sensorType),
+                location: location || existing.location || '未配置位置'
+            };
+
+            sensorMetaMap.set(key, merged);
+            return merged;
+        }
+
+        function ensureDynamicPanel(groupKey) {
+            const config = groupConfigs[groupKey];
+            const tab = document.getElementById(config.tabId);
+            if (!tab) return null;
+
+             const chartCard = tab.querySelector('.card.chart-card');
+            Array.from(tab.children).forEach(child => {
+                if (child === chartCard) return;
+                if (child.id === config.emptyStateId || child.id === config.cardContainerId) return;
+                tab.removeChild(child);
+            });
+
+            let emptyState = document.getElementById(config.emptyStateId);
+            if (!emptyState) {
+                emptyState = document.createElement('div');
+                emptyState.id = config.emptyStateId;
+                emptyState.className = 'alert alert-info d-none';
+                emptyState.textContent = `当前桥梁没有${config.sensorType}类传感器。`;
+                tab.insertBefore(emptyState, chartCard);
+            }
+
+            let container = document.getElementById(config.cardContainerId);
+            if (!container) {
+                container = document.createElement('div');
+                container.id = config.cardContainerId;
+                container.className = 'row g-3 mb-3';
+                tab.insertBefore(container, chartCard);
+            }
+
+            return { emptyState, container };
+        }
+
+        function initLineChart(id, datasets) {
+            const canvas = document.getElementById(id);
+            if (!canvas) {
+                return null;
+            }
+
+            return new Chart(canvas.getContext('2d'), {
+                type: 'line',
+                data: { labels: [], datasets },
+                options: {
+                    responsive: true,
+                    animation: false,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { display: true },
+                        y: { display: true }
+                    }
+                }
+            });
+        }
+
+        const charts = {
+            vibration: initLineChart('vibrationChart', [
+                { label: '加速度 Z', data: [], borderColor: '#ef4444', backgroundColor: '#ef4444', tension: 0.15 },
+                { label: '频率', data: [], borderColor: '#2563eb', backgroundColor: '#2563eb', tension: 0.15 }
+            ]),
+            temperature: initLineChart('temperatureChart', buildDatasets(sensorGroups.temperature, ['#ef4444', '#f59e0b', '#8b5cf6'])),
+            humidity: initLineChart('humidityChart', buildDatasets(sensorGroups.humidity, ['#0ea5e9', '#14b8a6', '#6366f1'])),
+            wind: initLineChart('windChart', buildDatasets(sensorGroups.wind, ['#f59e0b', '#16a34a', '#0ea5e9'])),
+            traffic: initLineChart('trafficChart', [
+                { label: '车辆数', data: [], borderColor: '#dc2626', backgroundColor: '#dc2626', tension: 0.15 },
+                { label: '交通强度', data: [], borderColor: '#2563eb', backgroundColor: '#2563eb', tension: 0.15 }
+            ])
+        };
+
+        Object.keys(charts).forEach(key => {
+            if (charts[key]) {
+                charts[key].data.labels = [];
+                charts[key].data.datasets = [];
+                charts[key].update();
+            }
+        });
+
+        function syncChartDatasets(groupKey) {
+            const chart = charts[groupKey];
+            const config = groupConfigs[groupKey];
+            if (!chart || !config) return;
+
+            const existingByLabel = new Map(chart.data.datasets.map(dataset => [dataset.label, dataset.data.slice()]));
+            chart.data.datasets = buildDatasets(sensorGroups[groupKey], config.colors).map(dataset => ({
+                ...dataset,
+                data: existingByLabel.get(dataset.label) || []
+            }));
+            chart.update();
+        }
+
+        function formatPrimaryValue(groupKey, values) {
+            switch (groupKey) {
+                case 'vibration': return `${Number(values.accelerationZ ?? 0).toFixed(3)} m/s²`;
+                case 'temperature': return `${Number(values.temperature ?? 0).toFixed(1)} °C`;
+                case 'humidity': return `${Number(values.humidity ?? 0).toFixed(1)} %`;
+                case 'wind': return `${Number(values.windSpeed ?? 0).toFixed(1)} m/s`;
+                case 'traffic': return `${Number(values.vehicleCount ?? 0).toFixed(0)} 辆`;
+                default: return '--';
+            }
+        }
+
+        function formatSecondaryValue(groupKey, values) {
+            switch (groupKey) {
+                case 'vibration': return `频率 ${Number(values.frequency ?? 0).toFixed(2)} Hz | 位移 ${Number(values.displacement ?? 0).toFixed(3)} mm`;
+                case 'temperature': return `状态 ${values.sensorStatus || 'NORMAL'}`;
+                case 'humidity': return `状态 ${values.sensorStatus || 'NORMAL'}`;
+                case 'wind': return `风向 ${Number(values.windDirection ?? 0).toFixed(0)}°`;
+                case 'traffic': return `强度 ${Number(values.trafficIntensity ?? 0).toFixed(1)} | 速度 ${Number(values.averageSpeed ?? 0).toFixed(0)} km/h`;
+                default: return '';
+            }
+        }
+
+        function renderGroupCards(groupKey) {
+            const panel = ensureDynamicPanel(groupKey);
+            if (!panel) return;
+
+            const sensorIds = sensorGroups[groupKey];
+            panel.emptyState.classList.toggle('d-none', sensorIds.length > 0);
+            panel.container.innerHTML = '';
+
+            sensorIds.forEach(sensorId => {
+                const meta = sensorMetaMap.get(sensorId) || { sensorId, location: '未配置位置' };
+                const values = latestSensorValues.get(sensorId) || {};
+                const status = values.sensorStatus || 'NORMAL';
+
+                const col = document.createElement('div');
+                col.className = 'col-md-4';
+                col.innerHTML = `
+                    <div class="metric-card p-3 text-center" data-impact-group="${groupKey}">
+                        <div class="metric-label">${meta.location || '未配置位置'}</div>
+                        <div class="fw-semibold mb-1">${sensorId}</div>
+                        <div class="metric-value" id="sensor_${sanitizeSensorId(sensorId)}">${formatPrimaryValue(groupKey, values)}</div>
+                        <div class="text-muted small">${formatSecondaryValue(groupKey, values)}</div>
+                        <div class="mt-2"><span class="badge bg-secondary">${status}</span></div>
+                    </div>
+                `;
+                panel.container.appendChild(col);
+            });
+        }
+
+        function rebuildSensorPanelsFromStatuses(statuses) {
+            Object.keys(sensorGroups).forEach(key => sensorGroups[key] = []);
+
+            (statuses || []).forEach(status => {
+                const meta = getOrCreateSensorMeta(status.sensorId, status.sensorType, status.location);
+                const groupKey = groupKeyForSensorType(meta?.sensorType);
+                if (groupKey && !sensorGroups[groupKey].includes(meta.sensorId)) {
+                    sensorGroups[groupKey].push(meta.sensorId);
+                }
+            });
+
+            Object.keys(groupConfigs).forEach(groupKey => {
+                syncChartDatasets(groupKey);
+                renderGroupCards(groupKey);
+            });
+        }
+
+        function initializeSensorMetadata() {
+            (initialSensors || []).forEach(sensor => getOrCreateSensorMeta(sensor.sensorId, sensor.sensorType, sensor.location));
+            rebuildSensorPanelsFromStatuses(initialSensors.map(sensor => ({
+                sensorId: sensor.sensorId,
+                sensorType: sensor.sensorType,
+                location: sensor.location
+            })));
+        }
+
+        function pushChartPoint(chart, label, values) {
+            if (!chart) return;
+
+            if (chart.data.labels.length >= 20) {
+                chart.data.labels.shift();
+                chart.data.datasets.forEach(dataset => dataset.data.shift());
+            }
+
+            chart.data.labels.push(label);
+            chart.data.datasets.forEach((dataset, index) => dataset.data.push(values[index] ?? null));
+            chart.update();
+        }
+
+        function getSceneText(value) {
+            return sceneLabels[String(value)] || sceneLabels[value] || '自定义';
+        }
+
+        function updateSummaryTexts() {
+            const sceneText = getSceneText(document.getElementById('sceneMode').value);
+            const temperature = Number(document.getElementById('temperature').value || 0).toFixed(1);
+            const humidity = Number(document.getElementById('humidity').value || 0).toFixed(1);
+            const windSpeed = Number(document.getElementById('windSpeed').value || 0).toFixed(1);
+            const rainIntensity = Number(document.getElementById('rainIntensity').value || 0).toFixed(1);
+            const trafficIntensity = Number(document.getElementById('trafficIntensity').value || 0).toFixed(1);
+            const damage = document.getElementById('structuralDamageValue').textContent;
+            const anomaly = document.getElementById('anomalyLabel').textContent || '无';
+
+            setText('sceneSummary', sceneText);
+            setText('sceneLabel', sceneText);
+            setText('environmentSummary', `温度 ${temperature}°C，湿度 ${humidity}%，风速 ${windSpeed} m/s，雨强 ${rainIntensity}`);
+            setText('trafficSummary', `交通强度 ${trafficIntensity}`);
+            setText('damageSummary', `损伤 ${damage}，异常 ${anomaly}`);
+            setText('trafficIntensityInputValue', trafficIntensity);
+        }
+
+        function getStatusClass(state) {
+            switch (String(state || '').toLowerCase()) {
+                case 'online': return 'bg-success';
+                case 'offline': return 'bg-secondary';
+                case 'fault': return 'bg-danger';
+                case 'closed': return 'bg-warning text-dark';
+                default: return 'bg-info';
+            }
+        }
+
+        function getStatusText(state) {
+            switch (String(state || '').toLowerCase()) {
+                case 'online': return '在线';
+                case 'offline': return '离线';
+                case 'fault': return '故障';
+                case 'closed': return '关闭';
+                default: return '未知';
+            }
+        }
+
+        function syncStatusView(simStatus) {
+            if (!simStatus) return;
+
+            const running = !!simStatus.isRunning;
+            const simBadge = document.getElementById('simStatus');
+            simBadge.textContent = running ? '运行中' : '未运行';
+            simBadge.className = `badge ${running ? 'bg-success' : 'bg-secondary'}`;
+
+            const modeLabel = getSceneText(simStatus.currentMode);
+            setText('sceneLabel', modeLabel);
+            setText('sceneSummary', modeLabel);
+            setText('anomalyLabel', simStatus.lastAnomaly || '无');
+            setText('sensorCount', simStatus.totalSensorCount ?? document.getElementById('sensorCount').textContent);
+            setText('bridgeIdLabel', simStatus.currentBridgeId || '未选择');
+            setText('wsStatus', simStatus.isWebSocketConnected ? '已连接' : '未连接');
+            document.getElementById('wsStatus').className = `badge ${simStatus.isWebSocketConnected ? 'bg-success' : 'bg-secondary'}`;
+
+            const damage = Math.round((simStatus.currentStructuralDamage || 0) * 100);
+            document.getElementById('structuralDamage').value = damage;
+            setText('structuralDamageValue', `${damage}%`);
+            setText('statusCounts', `在线 ${simStatus.onlineSensorCount ?? 0} / 离线 ${simStatus.offlineSensorCount ?? 0} / 故障 ${simStatus.faultSensorCount ?? 0}`);
+
+            updateSummaryTexts();
+        }
+
+        function updateSensorStatuses(statuses) {
+            const container = document.getElementById('sensorStatusList');
+            if (!container || !Array.isArray(statuses)) return;
+
+            container.innerHTML = '';
+            let online = 0, offline = 0, fault = 0;
+
+            rebuildSensorPanelsFromStatuses(statuses);
+
+            statuses.forEach(status => {
+                const lower = String(status.state || '').toLowerCase();
+                if (lower === 'online') online++;
+                else if (lower === 'offline') offline++;
+                else if (lower === 'fault') fault++;
+
+                getOrCreateSensorMeta(status.sensorId, status.sensorType, status.location);
+
+                const row = document.createElement('div');
+                row.className = 'sensor-status-row d-flex justify-content-between align-items-center p-2 border rounded';
+                row.innerHTML = `
+                    <div>
+                        <strong>${status.sensorId}</strong>
+                        <span class="badge bg-secondary ms-1">${status.sensorType}</span>
+                        <div class="text-muted small">${status.errorMessage || '状态正常'}</div>
+                    </div>
+                    <span class="badge ${getStatusClass(status.state)}">${getStatusText(status.state)}</span>
+                `;
+                container.appendChild(row);
+            });
+
+            setText('statusCounts', `在线 ${online} / 离线 ${offline} / 故障 ${fault}`);
+        }
+
+        async function postJson(url, payload) {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            return response.json();
+        }
+
+        async function refreshSimulationStatus() {
+            try {
+                const response = await fetch('/Sensor/GetStatus');
+                syncStatusView(await response.json());
+            } catch (error) {
+                console.error('刷新模拟器状态失败', error);
+            }
+        }
+
+        async function refreshSensorStatuses() {
+            try {
+                const response = await fetch('/Sensor/GetAllSensorStatuses');
+                updateSensorStatuses(await response.json());
+            } catch (error) {
+                console.error('刷新传感器状态失败', error);
+            }
+        }
+
+        async function refreshParameters() {
+            try {
+                const response = await fetch('/Sensor/GetParameters');
+                const result = await response.json();
+                if (!result) return;
+
+                document.getElementById('temperature').value = result.environment?.temperature ?? document.getElementById('temperature').value;
+                document.getElementById('humidity').value = result.environment?.humidity ?? document.getElementById('humidity').value;
+                document.getElementById('windSpeed').value = result.environment?.windSpeed ?? document.getElementById('windSpeed').value;
+                document.getElementById('pressure').value = result.environment?.pressure ?? document.getElementById('pressure').value;
+                document.getElementById('rainIntensity').value = result.environment?.rainIntensity ?? document.getElementById('rainIntensity').value;
+                document.getElementById('isRaining').checked = !!result.environment?.isRaining;
+                document.getElementById('trafficIntensity').value = result.vehicle?.trafficIntensity ?? document.getElementById('trafficIntensity').value;
+                document.getElementById('avgSpeed').value = result.vehicle?.averageSpeed ?? document.getElementById('avgSpeed').value;
+                document.getElementById('carRatio').value = result.vehicle?.carRatio ?? document.getElementById('carRatio').value;
+                document.getElementById('truckRatio').value = result.vehicle?.truckRatio ?? document.getElementById('truckRatio').value;
+                document.getElementById('heavyTruckRatio').value = result.vehicle?.heavyTruckRatio ?? document.getElementById('heavyTruckRatio').value;
+                document.getElementById('sceneMode').value = result.mode ?? document.getElementById('sceneMode').value;
+                updateSummaryTexts();
+            } catch (error) {
+                console.error('刷新参数失败', error);
+            }
+        }
+
+        async function connectWebSocket() {
+            try {
+                const wsUrl = document.getElementById('wsServer').value;
+                await postJson('/Sensor/SetWebSocketServer', wsUrl);
+                const result = await postJson('/Sensor/ConnectWebSocket', {});
+                const wsBadge = document.getElementById('wsStatus');
+                wsBadge.textContent = result.success ? '已连接' : '连接失败';
+                wsBadge.className = `badge ${result.success ? 'bg-success' : 'bg-danger'}`;
+                if (result.success) startStatusCheck();
+            } catch (error) {
+                console.error('连接 WebSocket 失败', error);
+            }
+        }
+
+        async function disconnectWebSocket() {
+            try {
+                await postJson('/Sensor/DisconnectWebSocket', {});
+            } finally {
+                const wsBadge = document.getElementById('wsStatus');
+                wsBadge.textContent = '未连接';
+                wsBadge.className = 'badge bg-secondary';
+                stopStatusCheck();
+            }
+        }
+
+        function startStatusCheck() {
+            stopStatusCheck();
+            wsStatusCheckInterval = setInterval(async () => {
+                try {
+                    const response = await fetch('/Sensor/GetWebSocketStatus');
+                    const result = await response.json();
+                    const wsBadge = document.getElementById('wsStatus');
+                    wsBadge.textContent = result.isConnected ? '已连接' : '未连接';
+                    wsBadge.className = `badge ${result.isConnected ? 'bg-success' : 'bg-secondary'}`;
+                } catch (error) {
+                    console.error('检查 WebSocket 状态失败', error);
+                }
+            }, 3000);
+        }
+
+        function stopStatusCheck() {
+            if (wsStatusCheckInterval) {
+                clearInterval(wsStatusCheckInterval);
+                wsStatusCheckInterval = null;
+            }
+        }
+
+        function startPanelStatusPolling() {
+            if (statusRefreshInterval) clearInterval(statusRefreshInterval);
+            statusRefreshInterval = setInterval(() => {
+                refreshSimulationStatus();
+                refreshSensorStatuses();
+            }, 3000);
+        }
+
+        function connectPanelSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+            panelSocket = new WebSocket(`${protocol}://${window.location.host}/ws`);
+
+            panelSocket.onopen = () => {
+                setText('panelSocketStatus', '已连接');
+                panelSocket.send(JSON.stringify({ type: 'subscribe' }));
+            };
+
+            panelSocket.onmessage = event => {
+                try {
+                    const payload = JSON.parse(event.data);
+                    if (payload?.type === 'sensor_statuses' && Array.isArray(payload.data)) {
+                        updateSensorStatuses(payload.data);
+                        return;
+                    }
+                    if (Array.isArray(payload)) {
+                        handleRealtimeBatch(payload);
+                    }
+                } catch (error) {
+                    console.error('处理实时推送失败', error);
+                }
+            };
+
+            panelSocket.onclose = () => {
+                setText('panelSocketStatus', '未连接');
+                setTimeout(connectPanelSocket, 3000);
+            };
+
+            panelSocket.onerror = () => {
+                setText('panelSocketStatus', '连接异常');
+            };
+        }
+
+        function handleRealtimeBatch(batch) {
+            if (!Array.isArray(batch) || batch.length === 0) return;
+
+            const timeLabel = new Date().toLocaleTimeString();
+            setText('lastUpdateTime', timeLabel);
+            setText('realtimeBatchCount', batch.length);
+
+            let overallState = '正常';
+            const temperatureValues = sensorGroups.temperature.map(() => null);
+            const humidityValues = sensorGroups.humidity.map(() => null);
+            const windValues = sensorGroups.wind.map(() => null);
+            let vibrationChartValues = null;
+            let trafficChartValues = null;
+
+            batch.forEach(data => {
+                const sensorType = data.sensorType || data.SensorType;
+                const sensorId = data.sensorId || data.SensorId;
+                const sensorStatus = data.sensorStatus || data.SensorStatus || 'NORMAL';
+                const key = sanitizeSensorId(sensorId);
+
+                if (sensorStatus !== 'NORMAL') {
+                    overallState = sensorStatus;
+                }
+
+                if (sensorType === 'Vibration') {
+                    setText('accX', Number(data.accelerationX ?? data.AccelerationX ?? 0).toFixed(3));
+                    setText('accY', Number(data.accelerationY ?? data.AccelerationY ?? 0).toFixed(3));
+                    setText('accZ', Number(data.accelerationZ ?? data.AccelerationZ ?? 0).toFixed(3));
+                    setText('freq', Number(data.frequency ?? data.Frequency ?? 0).toFixed(2));
+                    setText('disp', `${Number(data.displacement ?? data.Displacement ?? 0).toFixed(3)} mm`);
+                    setText('strain', `${Number(data.strain ?? data.Strain ?? 0).toFixed(1)} με`);
+                    setText('vibStatus', sensorStatus);
+                    vibrationChartValues = [
+                        Number(data.accelerationZ ?? data.AccelerationZ ?? 0),
+                        Number(data.frequency ?? data.Frequency ?? 0)
+                    ];
+                }
+
+                if (sensorType === 'Temperature') {
+                    const value = Number(data.temperature ?? data.Temperature ?? 0);
+                    setText(`sensor_${key}`, `${value.toFixed(1)} °C`);
+                    const index = sensorGroups.temperature.indexOf(sensorId);
+                    if (index >= 0) temperatureValues[index] = value;
+                }
+
+                if (sensorType === 'Humidity') {
+                    const value = Number(data.humidity ?? data.Humidity ?? 0);
+                    setText(`sensor_${key}`, `${value.toFixed(1)} %`);
+                    const index = sensorGroups.humidity.indexOf(sensorId);
+                    if (index >= 0) humidityValues[index] = value;
+                }
+
+                if (sensorType === 'WindSpeed') {
+                    const speed = Number(data.windSpeed ?? data.WindSpeed ?? 0);
+                    const direction = Number(data.windDirection ?? data.WindDirection ?? 0);
+                    setText(`sensor_${key}`, `${speed.toFixed(1)} m/s`);
+                    setText('windDirection', `${direction.toFixed(0)}°`);
+                    const index = sensorGroups.wind.indexOf(sensorId);
+                    if (index >= 0) windValues[index] = speed;
+                }
+
+                if (sensorType === 'Traffic') {
+                    const vehicleCount = Number(data.vehicleCount ?? data.VehicleCount ?? 0);
+                    const avgSpeed = Number(data.averageSpeed ?? data.AverageSpeed ?? 0);
+                    const trafficIntensity = Number(data.trafficIntensity ?? data.TrafficIntensity ?? 0);
+                    setText(`sensor_${key}`, vehicleCount);
+                    setText('avgSpeedValue', `${avgSpeed.toFixed(0)} km/h`);
+                    setText('trafficIntensityValue', trafficIntensity.toFixed(1));
+                    trafficChartValues = [vehicleCount, trafficIntensity];
+                }
+            });
+
+            setText('realtimeHealth', overallState);
+            if (vibrationChartValues) pushChartPoint(charts.vibration, timeLabel, vibrationChartValues);
+            if (temperatureValues.some(v => v !== null)) pushChartPoint(charts.temperature, timeLabel, temperatureValues);
+            if (humidityValues.some(v => v !== null)) pushChartPoint(charts.humidity, timeLabel, humidityValues);
+            if (windValues.some(v => v !== null)) pushChartPoint(charts.wind, timeLabel, windValues);
+            if (trafficChartValues) pushChartPoint(charts.traffic, timeLabel, trafficChartValues);
+        }
+
+        handleRealtimeBatch = function (batch) {
+            if (!Array.isArray(batch) || batch.length === 0) return;
+
+            const timeLabel = new Date().toLocaleTimeString();
+            setText('lastUpdateTime', timeLabel);
+            setText('realtimeBatchCount', batch.length);
+
+            let overallState = 'NORMAL';
+            const chartValues = {
+                vibration: new Map(),
+                temperature: new Map(),
+                humidity: new Map(),
+                wind: new Map(),
+                traffic: new Map()
+            };
+
+            batch.forEach(data => {
+                const sensorType = normalizeSensorType(data.sensorType || data.SensorType);
+                const sensorId = data.sensorId || data.SensorId;
+                const sensorStatus = data.sensorStatus || data.SensorStatus || 'NORMAL';
+                const groupKey = groupKeyForSensorType(sensorType);
+
+                if (!sensorId || !groupKey) {
+                    return;
+                }
+
+                getOrCreateSensorMeta(sensorId, sensorType);
+
+                const values = {
+                    sensorStatus,
+                    accelerationX: Number(data.accelerationX ?? data.AccelerationX ?? 0),
+                    accelerationY: Number(data.accelerationY ?? data.AccelerationY ?? 0),
+                    accelerationZ: Number(data.accelerationZ ?? data.AccelerationZ ?? 0),
+                    frequency: Number(data.frequency ?? data.Frequency ?? 0),
+                    displacement: Number(data.displacement ?? data.Displacement ?? 0),
+                    strain: Number(data.strain ?? data.Strain ?? 0),
+                    temperature: Number(data.temperature ?? data.Temperature ?? 0),
+                    humidity: Number(data.humidity ?? data.Humidity ?? 0),
+                    windSpeed: Number(data.windSpeed ?? data.WindSpeed ?? 0),
+                    windDirection: Number(data.windDirection ?? data.WindDirection ?? 0),
+                    vehicleCount: Number(data.vehicleCount ?? data.VehicleCount ?? 0),
+                    averageSpeed: Number(data.averageSpeed ?? data.AverageSpeed ?? 0),
+                    trafficIntensity: Number(data.trafficIntensity ?? data.TrafficIntensity ?? 0)
+                };
+
+                latestSensorValues.set(sensorId, values);
+
+                if (!sensorGroups[groupKey].includes(sensorId)) {
+                    sensorGroups[groupKey].push(sensorId);
+                    syncChartDatasets(groupKey);
+                }
+
+                if (sensorStatus !== 'NORMAL') {
+                    overallState = sensorStatus;
+                }
+
+                switch (groupKey) {
+                    case 'vibration':
+                        chartValues.vibration.set(sensorId, values.accelerationZ);
+                        break;
+                    case 'temperature':
+                        chartValues.temperature.set(sensorId, values.temperature);
+                        break;
+                    case 'humidity':
+                        chartValues.humidity.set(sensorId, values.humidity);
+                        break;
+                    case 'wind':
+                        chartValues.wind.set(sensorId, values.windSpeed);
+                        break;
+                    case 'traffic':
+                        chartValues.traffic.set(sensorId, values.vehicleCount);
+                        break;
+                }
+            });
+
+            setText('realtimeHealth', overallState);
+
+            Object.keys(chartValues).forEach(groupKey => {
+                const values = sensorGroups[groupKey].map(sensorId => chartValues[groupKey].has(sensorId) ? chartValues[groupKey].get(sensorId) : null);
+                if (values.some(value => value !== null)) {
+                    pushChartPoint(charts[groupKey], timeLabel, values);
+                }
+                renderGroupCards(groupKey);
+            });
+        };
+
+        document.getElementById('btnStart').addEventListener('click', async () => {
+            const result = await postJson('/Sensor/StartSimulation', {});
+            if (result.success) refreshSimulationStatus();
+        });
+
+        document.getElementById('btnStop').addEventListener('click', async () => {
+            const result = await postJson('/Sensor/StopSimulation', {});
+            if (result.success) refreshSimulationStatus();
+        });
+
+        document.getElementById('btnConnect').addEventListener('click', connectWebSocket);
+        document.getElementById('btnDisconnect').addEventListener('click', disconnectWebSocket);
+
+        document.getElementById('sceneMode').addEventListener('change', async function () {
+            const sceneValue = Number(this.value);
+            const result = await postJson('/Sensor/UpdateSceneMode', sceneValue);
+            if (result.success) {
+                await refreshParameters();
+                await refreshSimulationStatus();
+                flashGroups(sceneEffectGroups[sceneValue] || ['summary']);
+            }
+        });
+
+        document.getElementById('btnUpdateEnvironment').addEventListener('click', async () => {
+            const payload = {
+                temperature: parseFloat(document.getElementById('temperature').value),
+                humidity: parseFloat(document.getElementById('humidity').value),
+                windSpeed: parseFloat(document.getElementById('windSpeed').value),
+                pressure: parseFloat(document.getElementById('pressure').value),
+                isRaining: document.getElementById('isRaining').checked,
+                rainIntensity: parseFloat(document.getElementById('rainIntensity').value),
+                windDirection: 0
+            };
+            const result = await postJson('/Sensor/UpdateEnvironmentParameters', payload);
+            if (result.success) {
+                updateSummaryTexts();
+                flashGroups(['temperature', 'humidity', 'wind', 'summary']);
+            }
+        });
+
+        document.getElementById('btnUpdateVehicle').addEventListener('click', async () => {
+            const payload = {
+                trafficIntensity: parseFloat(document.getElementById('trafficIntensity').value),
+                averageSpeed: parseFloat(document.getElementById('avgSpeed').value),
+                carRatio: parseFloat(document.getElementById('carRatio').value),
+                truckRatio: parseFloat(document.getElementById('truckRatio').value),
+                heavyTruckRatio: parseFloat(document.getElementById('heavyTruckRatio').value)
+            };
+            const result = await postJson('/Sensor/UpdateVehicleParameters', payload);
+            if (result.success) {
+                updateSummaryTexts();
+                flashGroups(['traffic', 'vibration', 'summary']);
+            }
+        });
+
+        document.getElementById('btnSetDamage').addEventListener('click', async () => {
+            const damage = Number(document.getElementById('structuralDamage').value) / 100;
+            const result = await postJson('/Sensor/SetStructuralDamage', damage);
+            if (result.success) {
+                setText('structuralDamageValue', `${Math.round(damage * 100)}%`);
+                updateSummaryTexts();
+                flashGroups(['vibration', 'summary']);
+            }
+        });
+
+        document.querySelectorAll('[data-anomaly]').forEach(button => {
+            button.addEventListener('click', async function () {
+                const anomaly = Number(this.dataset.anomaly);
+                const result = await postJson('/Sensor/TriggerAnomaly', anomaly);
+                if (result.success) {
+                    await refreshSimulationStatus();
+                    flashGroups(['vibration', 'summary']);
+                }
+            });
+        });
+
+        document.getElementById('trafficIntensity').addEventListener('input', updateSummaryTexts);
+        document.getElementById('temperature').addEventListener('input', updateSummaryTexts);
+        document.getElementById('humidity').addEventListener('input', updateSummaryTexts);
+        document.getElementById('windSpeed').addEventListener('input', updateSummaryTexts);
+        document.getElementById('rainIntensity').addEventListener('input', updateSummaryTexts);
+        document.getElementById('isRaining').addEventListener('change', updateSummaryTexts);
+        document.getElementById('structuralDamage').addEventListener('input', () => {
+            setText('structuralDamageValue', `${document.getElementById('structuralDamage').value}%`);
+            updateSummaryTexts();
+        });
+
+        initializeSensorMetadata();
+        updateSummaryTexts();
+        refreshSimulationStatus();
+        refreshSensorStatuses();
+        startPanelStatusPolling();
+        connectPanelSocket();
+    </script>
+}

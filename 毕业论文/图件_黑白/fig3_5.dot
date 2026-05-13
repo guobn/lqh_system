@@ -1,0 +1,28 @@
+digraph G {
+          graph [rankdir=LR, bgcolor=white, splines=ortho, nodesep=0.45, ranksep=0.8, pad=0.25];
+          node [fontname="SimSun", fontsize=14, style=solid, color=black, fillcolor=white];
+          edge [color=black, arrowsize=0.8];
+          "传感器数据模拟器" [shape=plaintext, fontname="SimSun", fontsize=14];
+          subgraph cluster_system {
+            label="监测数据接入与存储子系统";
+            color=black;
+            style=solid;
+            penwidth=1.2;
+            uc1 [shape=ellipse, label="连接建立", fontname="SimSun", fontsize=14, color=black];
+uc2 [shape=ellipse, label="监测数据发送", fontname="SimSun", fontsize=14, color=black];
+uc3 [shape=ellipse, label="数据格式解析", fontname="SimSun", fontsize=14, color=black];
+uc4 [shape=ellipse, label="传感器编码匹配", fontname="SimSun", fontsize=14, color=black];
+uc5 [shape=ellipse, label="数据类型转换", fontname="SimSun", fontsize=14, color=black];
+uc6 [shape=ellipse, label="宽表数据映射", fontname="SimSun", fontsize=14, color=black];
+uc7 [shape=ellipse, label="采样窗口控制", fontname="SimSun", fontsize=14, color=black];
+uc8 [shape=ellipse, label="监测日志写入", fontname="SimSun", fontsize=14, color=black];
+uc9 [shape=ellipse, label="数据持久化存储", fontname="SimSun", fontsize=14, color=black];
+            {rank=same; uc1; uc2;}
+{rank=same; uc3; uc4; uc5;}
+{rank=same; uc6; uc7; uc8; uc9;}
+          }
+          {rank=min; "传感器数据模拟器";}
+
+          "传感器数据模拟器" -> uc1 [dir=none, color=black];
+"传感器数据模拟器" -> uc2 [dir=none, color=black];
+        }

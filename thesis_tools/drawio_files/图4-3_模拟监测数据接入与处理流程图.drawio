@@ -1,0 +1,56 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<mxfile host="app.diagrams.net" agent="Codex" version="26.0.0">
+  <diagram id="diagram-1" name="图4-3_模拟监测数据接入与处理流程图">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="模拟器发送监测数据" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="360" y="40" width="360" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="WebSocket 中间件接收" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="360" y="140" width="360" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="反序列化载荷" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="360" y="240" width="360" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="匹配桥梁与传感器" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="360" y="340" width="360" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="调用监测处理服务" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="360" y="440" width="360" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="写入监测数据" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="360" y="540" width="360" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="执行报警判断" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="360" y="640" width="360" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="推送到前端页面" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="360" y="740" width="360" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="" style="endArrow=block;rounded=1;whiteSpace=wrap;html=1;strokeColor=#000000;orthogonalLoop=1;jettySize=auto;" edge="1" parent="1" source="2" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="" style="endArrow=block;rounded=1;whiteSpace=wrap;html=1;strokeColor=#000000;orthogonalLoop=1;jettySize=auto;" edge="1" parent="1" source="3" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="" style="endArrow=block;rounded=1;whiteSpace=wrap;html=1;strokeColor=#000000;orthogonalLoop=1;jettySize=auto;" edge="1" parent="1" source="4" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="" style="endArrow=block;rounded=1;whiteSpace=wrap;html=1;strokeColor=#000000;orthogonalLoop=1;jettySize=auto;" edge="1" parent="1" source="5" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="" style="endArrow=block;rounded=1;whiteSpace=wrap;html=1;strokeColor=#000000;orthogonalLoop=1;jettySize=auto;" edge="1" parent="1" source="6" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="" style="endArrow=block;rounded=1;whiteSpace=wrap;html=1;strokeColor=#000000;orthogonalLoop=1;jettySize=auto;" edge="1" parent="1" source="7" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="" style="endArrow=block;rounded=1;whiteSpace=wrap;html=1;strokeColor=#000000;orthogonalLoop=1;jettySize=auto;" edge="1" parent="1" source="8" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,254 @@
+
+
+-- 1. 角色表
+CREATE TABLE [Role] (
+    RoleId INT IDENTITY(1,1) PRIMARY KEY,
+    RoleName NVARCHAR(50) NOT NULL UNIQUE,
+    [Description] NVARCHAR(200) NULL
+);
+
+-- 插入预定义角色
+INSERT INTO [Role] (RoleName, [Description]) VALUES 
+('系统管理员', '系统配置与用户管理'),
+('数据监测工程师', '查看实时数据、分析趋势、处理报警'),
+('决策者', '宏观查看健康状态与统计报表'),
+('桥梁养护管理员', '管理养护任务与维修记录');
+
+-- 2. 用户表
+CREATE TABLE [User] (
+    UserId INT IDENTITY(1,1) PRIMARY KEY,
+    Username NVARCHAR(50) NOT NULL UNIQUE,
+    PasswordHash NVARCHAR(255) NOT NULL,
+    FullName NVARCHAR(100) NULL,
+    Email NVARCHAR(100) NULL,
+    Phone NVARCHAR(20) NULL,
+    IsActive BIT NOT NULL DEFAULT 1,
+    CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
+    LastLoginAt DATETIME NULL
+);
+
+-- 3. 用户角色关联表
+CREATE TABLE UserRole (
+    UserRoleId INT IDENTITY(1,1) PRIMARY KEY,
+    UserId INT NOT NULL FOREIGN KEY REFERENCES [User](UserId) ON DELETE CASCADE,
+    RoleId INT NOT NULL FOREIGN KEY REFERENCES [Role](RoleId) ON DELETE CASCADE,
+    CONSTRAINT UQ_UserRole UNIQUE (UserId, RoleId)
+);
+
+-- 4. 权限表
+CREATE TABLE Permission (
+    PermissionId INT IDENTITY(1,1) PRIMARY KEY,
+    PermissionName NVARCHAR(100) NOT NULL UNIQUE,
+    [Description] NVARCHAR(200) NULL
+);
+
+-- 插入常见权限（可根据实际增删）
+INSERT INTO Permission (PermissionName, [Description]) VALUES 
+('ViewDashboard', '查看仪表盘'),
+('ViewRealtimeData', '查看实时数据'),
+('ViewHistoryData', '查看历史数据'),
+('AnalyzeData', '数据分析'),
+('ManageAlarms', '管理报警'),
+('GenerateReport', '生成报告'),
+('ManageUsers', '管理用户'),
+('ConfigureSystem', '配置系统'),
+('ManageMaintenance', '管理养护任务'),
+('ViewStatistics', '查看统计报表');
+
+-- 5. 角色权限关联表
+CREATE TABLE RolePermission (
+    RolePermissionId INT IDENTITY(1,1) PRIMARY KEY,
+    RoleId INT NOT NULL FOREIGN KEY REFERENCES [Role](RoleId) ON DELETE CASCADE,
+    PermissionId INT NOT NULL FOREIGN KEY REFERENCES Permission(PermissionId) ON DELETE CASCADE,
+    CONSTRAINT UQ_RolePermission UNIQUE (RoleId, PermissionId)
+);
+
+-- 6. 系统配置表
+CREATE TABLE SystemConfig (
+    ConfigId INT IDENTITY(1,1) PRIMARY KEY,
+    ConfigKey NVARCHAR(100) NOT NULL UNIQUE,
+    ConfigValue NVARCHAR(500) NULL,
+    [Description] NVARCHAR(200) NULL,
+    IsSystem BIT NOT NULL DEFAULT 0  -- 1表示系统级关键配置，不可随意删除
+);
+
+-- 7. 桥梁表（基于BridgeParameters模型，无默认值）
+CREATE TABLE Bridge (
+    BridgeId INT IDENTITY(1,1) PRIMARY KEY,
+    BridgeName NVARCHAR(100) NOT NULL,
+    Location NVARCHAR(200) NULL,
+    BridgeType NVARCHAR(50) NULL,           -- 如：梁桥、拱桥、斜拉桥等
+    ConstructionYear INT NULL,
+    [Description] NVARCHAR(500) NULL,
+    CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
+    UpdatedAt DATETIME NULL,
+
+    -- 基本几何与动力参数
+    Length DECIMAL(10,2) NOT NULL,               -- 桥长 (m)
+    Width DECIMAL(10,2) NOT NULL,                 -- 桥宽 (m)
+    NaturalFrequency DECIMAL(10,3) NOT NULL,      -- 自振频率 (Hz)
+    DampingRatio DECIMAL(10,4) NOT NULL,          -- 阻尼比
+    ThermalExpansion DECIMAL(20,10) NOT NULL,     -- 热膨胀系数
+    RoughnessCoeff DECIMAL(10,4) NOT NULL,        -- 路面粗糙度
+
+    -- 振动相关阈值
+    MaxDisplacement DECIMAL(10,2) NOT NULL,       -- 最大允许位移 (mm)
+    MaxStrain DECIMAL(10,2) NOT NULL,             -- 最大允许应变 (µε)
+    FrequencyLowerBound DECIMAL(10,3) NOT NULL,   -- 频率下限 (Hz)
+    FrequencyUpperBound DECIMAL(10,3) NOT NULL,   -- 频率上限 (Hz)
+    MaxAcceleration DECIMAL(10,3) NOT NULL,       -- 最大允许加速度 (g)
+
+    -- 环境相关阈值
+    MinTemperature DECIMAL(10,2) NOT NULL,         -- 最低允许温度 (°C)
+    MaxTemperature DECIMAL(10,2) NOT NULL,         -- 最高允许温度 (°C)
+    MinHumidity DECIMAL(10,2) NOT NULL,            -- 最低允许湿度 (%RH)
+    MaxHumidity DECIMAL(10,2) NOT NULL,            -- 最高允许湿度 (%RH)
+    MaxWindSpeed DECIMAL(10,2) NOT NULL,           -- 最大允许风速 (m/s)
+
+    -- 交通相关阈值
+    MaxVehicleCount INT NOT NULL,                  -- 最大车流量
+    MaxAvgSpeed DECIMAL(10,2) NOT NULL,            -- 最大平均车速 (km/h)
+    MaxTrafficIntensity INT NOT NULL                -- 最大交通强度
+);
+
+-- 8. 传感器类型表
+CREATE TABLE SensorType (
+    SensorTypeId INT IDENTITY(1,1) PRIMARY KEY,
+    TypeName NVARCHAR(50) NOT NULL UNIQUE,
+    Unit NVARCHAR(20) NULL,
+    [Description] NVARCHAR(200) NULL
+);
+
+-- 插入常用传感器类型
+INSERT INTO SensorType (TypeName, Unit, [Description]) VALUES 
+('Temperature', '°C', '温度传感器'),
+('Humidity', '%RH', '湿度传感器'),
+('WindSpeed', 'm/s', '风速传感器（附带风向）'),
+('Pressure', 'hPa', '气压传感器'),
+('Vibration', '多种', '振动传感器（加速度、频率、位移、应变）'),
+('Traffic', '多种', '交通流量传感器');
+
+-- 9. 传感器表
+CREATE TABLE Sensor (
+    SensorId INT IDENTITY(1,1) PRIMARY KEY,
+    SensorCode NVARCHAR(50) NOT NULL UNIQUE,
+    SensorTypeId INT NOT NULL FOREIGN KEY REFERENCES SensorType(SensorTypeId),
+    BridgeId INT NOT NULL FOREIGN KEY REFERENCES Bridge(BridgeId) ON DELETE CASCADE,
+    Location NVARCHAR(100) NULL,
+    InstallationDate DATE NULL,
+    Status NVARCHAR(20) NOT NULL DEFAULT 'Active',  -- Active, Inactive, Fault
+    MinRange DECIMAL(18,6) NULL,
+    MaxRange DECIMAL(18,6) NULL,
+    SampleRate INT NULL,                             -- 采样频率(Hz)
+    Remarks NVARCHAR(200) NULL
+);
+
+-- 10. 传感器数据表（通用宽表，适应多种数据类型）
+CREATE TABLE SensorData (
+    DataId BIGINT IDENTITY(1,1) PRIMARY KEY,
+    SensorId INT NOT NULL FOREIGN KEY REFERENCES Sensor(SensorId) ON DELETE CASCADE,
+    RecordTime DATETIME NOT NULL,
+    ValueFloat1 DECIMAL(18,6) NULL,      -- 通用数值1（温度、湿度、风速、气压、车流量、平均速度、加速度X等）
+    ValueFloat2 DECIMAL(18,6) NULL,      -- 通用数值2（风向、加速度Y等）
+    ValueFloat3 DECIMAL(18,6) NULL,      -- 通用数值3（加速度Z等）
+    ValueFloat4 DECIMAL(18,6) NULL,      -- 通用数值4（振动频率）
+    ValueFloat5 DECIMAL(18,6) NULL,      -- 通用数值5（位移）
+    ValueFloat6 DECIMAL(18,6) NULL,      -- 通用数值6（应变）
+    ValueInt1 INT NULL,                   -- 通用整型（交通强度等）
+    Status NVARCHAR(20) NULL,              -- 传感器状态标识（如'NORMAL'）
+    INDEX IX_SensorData_RecordTime (RecordTime),
+    INDEX IX_SensorData_SensorId (SensorId)
+);
+
+-- 11. 分析类型表
+CREATE TABLE AnalysisType (
+    AnalysisTypeId INT IDENTITY(1,1) PRIMARY KEY,
+    TypeName NVARCHAR(50) NOT NULL UNIQUE,
+    [Description] NVARCHAR(200) NULL,
+    IntervalDays INT NULL                     -- 生成周期（如日报为1，周报为7）
+);
+
+-- 插入基本分析类型
+INSERT INTO AnalysisType (TypeName, [Description], IntervalDays) VALUES 
+('日报', '每日数据分析报告', 1),
+('周报', '每周数据分析报告', 7),
+('月报', '每月数据分析报告', 30),
+('季报', '每季度数据分析报告', 90),
+('年报', '每年数据分析报告', 365);
+
+-- 12. 桥梁数据分析表（存储分析结果/健康指数）
+CREATE TABLE BridgeAnalysisData (
+    AnalysisId INT IDENTITY(1,1) PRIMARY KEY,
+    BridgeId INT NOT NULL FOREIGN KEY REFERENCES Bridge(BridgeId) ON DELETE CASCADE,
+    AnalysisTypeId INT NOT NULL FOREIGN KEY REFERENCES AnalysisType(AnalysisTypeId),
+    AnalysisTime DATETIME NOT NULL DEFAULT GETDATE(),
+    StartTime DATETIME NOT NULL,
+    EndTime DATETIME NOT NULL,
+    HealthIndex DECIMAL(5,2) NULL,                -- 综合健康指数 0-100
+    FrequencyScore DECIMAL(5,2) NULL,             -- 频率评分
+    StrainScore DECIMAL(5,2) NULL,                 -- 应变评分
+    DisplacementScore DECIMAL(5,2) NULL,           -- 位移评分
+    AccelerationScore DECIMAL(5,2) NULL,           -- 加速度评分
+    WindScore DECIMAL(5,2) NULL,                   -- 风速评分
+    TrafficScore DECIMAL(5,2) NULL,                 -- 交通评分
+    DetailsJson NVARCHAR(MAX) NULL,                 -- 额外细节（JSON格式）
+    CreatedBy INT NULL FOREIGN KEY REFERENCES [User](UserId)
+);
+
+-- 13. 报警记录表
+CREATE TABLE AlarmRecord (
+    AlarmId INT IDENTITY(1,1) PRIMARY KEY,
+    BridgeId INT NOT NULL FOREIGN KEY REFERENCES Bridge(BridgeId) ON DELETE CASCADE,
+    SensorId INT NULL FOREIGN KEY REFERENCES Sensor(SensorId),  -- 可为空，如果是整体报警
+    AlarmTime DATETIME NOT NULL DEFAULT GETDATE(),
+    AlarmLevel NVARCHAR(20) NOT NULL,                -- 红色/橙色/黄色
+    AlarmType NVARCHAR(50) NOT NULL,                  -- 如“位移超限”
+    Message NVARCHAR(500) NULL,
+    [Value] DECIMAL(18,6) NULL,                       -- 触发值
+    Threshold DECIMAL(18,6) NULL,                      -- 阈值
+    IsAcknowledged BIT NOT NULL DEFAULT 0,
+    AcknowledgedBy INT NULL FOREIGN KEY REFERENCES [User](UserId),
+    AcknowledgedTime DATETIME NULL,
+    Resolved BIT NOT NULL DEFAULT 0,
+    Resolution NVARCHAR(500) NULL
+);
+
+-- 14. 养护任务表
+CREATE TABLE MaintenanceTask (
+    TaskId INT IDENTITY(1,1) PRIMARY KEY,
+    BridgeId INT NOT NULL FOREIGN KEY REFERENCES Bridge(BridgeId) ON DELETE CASCADE,
+    Title NVARCHAR(200) NOT NULL,
+    [Description] NVARCHAR(500) NULL,
+    Priority NVARCHAR(20) NOT NULL,                    -- 高/中/低
+    Status NVARCHAR(20) NOT NULL,                      -- 待处理/进行中/已完成/已取消
+    AssignedTo INT NULL FOREIGN KEY REFERENCES [User](UserId),
+    CreatedBy INT NULL FOREIGN KEY REFERENCES [User](UserId),
+    CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
+    DueDate DATETIME NULL,
+    CompletedAt DATETIME NULL,
+    CompletionNotes NVARCHAR(500) NULL
+);
+
+-- 15. 维修记录表
+CREATE TABLE MaintenanceRecord (
+    RecordId INT IDENTITY(1,1) PRIMARY KEY,
+    BridgeId INT NOT NULL FOREIGN KEY REFERENCES Bridge(BridgeId) ON DELETE CASCADE,
+    TaskId INT NULL FOREIGN KEY REFERENCES MaintenanceTask(TaskId),
+    MaintenanceDate DATETIME NOT NULL,
+    MaintenanceType NVARCHAR(50) NOT NULL,             -- 日常养护/紧急维修/定期检查
+    [Description] NVARCHAR(1000) NOT NULL,
+    PerformedBy NVARCHAR(200) NULL,                     -- 执行人（外部）
+    Cost DECIMAL(10,2) NULL,
+    Attachments NVARCHAR(500) NULL,                     -- 附件路径或描述
+    CreatedAt DATETIME NOT NULL DEFAULT GETDATE()
+);
+
+-- 16. 系统日志表（可选，用于审计）
+CREATE TABLE SystemLog (
+    LogId BIGINT IDENTITY(1,1) PRIMARY KEY,
+    LogTime DATETIME NOT NULL DEFAULT GETDATE(),
+    UserId INT NULL FOREIGN KEY REFERENCES [User](UserId),
+    Action NVARCHAR(200) NOT NULL,
+    Details NVARCHAR(MAX) NULL,
+    IPAddress NVARCHAR(50) NULL
+);

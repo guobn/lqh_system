@@ -1,0 +1,53 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<mxfile host="app.diagrams.net" agent="Codex" version="26.0.0">
+  <diagram id="diagram-1" name="图3-9_维护任务与维修记录用例图">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="桥梁养护管理员" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="40" y="60" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="任务创建" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="360" y="60" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="任务分派" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="600" y="60" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="任务跟踪" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="360" y="160" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="维修记录录入" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="600" y="160" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="结果回填" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="360" y="260" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="任务关闭" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="600" y="260" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="普通操作员" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="60" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="创建" style="endArrow=block;rounded=1;whiteSpace=wrap;html=1;strokeColor=#000000;orthogonalLoop=1;jettySize=auto;" edge="1" parent="1" source="2" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="分派" style="endArrow=block;rounded=1;whiteSpace=wrap;html=1;strokeColor=#000000;orthogonalLoop=1;jettySize=auto;" edge="1" parent="1" source="2" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="跟踪" style="endArrow=block;rounded=1;whiteSpace=wrap;html=1;strokeColor=#000000;orthogonalLoop=1;jettySize=auto;" edge="1" parent="1" source="2" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="关闭" style="endArrow=block;rounded=1;whiteSpace=wrap;html=1;strokeColor=#000000;orthogonalLoop=1;jettySize=auto;" edge="1" parent="1" source="2" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="填报" style="endArrow=block;rounded=1;whiteSpace=wrap;html=1;strokeColor=#000000;orthogonalLoop=1;jettySize=auto;" edge="1" parent="1" source="9" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="提交" style="endArrow=block;rounded=1;whiteSpace=wrap;html=1;strokeColor=#000000;orthogonalLoop=1;jettySize=auto;" edge="1" parent="1" source="9" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

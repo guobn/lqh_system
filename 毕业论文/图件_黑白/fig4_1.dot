@@ -1,0 +1,26 @@
+digraph G {
+          graph [rankdir=TB, bgcolor=white, nodesep=0.4, ranksep=0.55, pad=0.25, splines=ortho];
+          node [shape=box, fontname="SimSun", fontsize=13, color=black, style=solid, fillcolor=white];
+          edge [fontname="SimSun", fontsize=12, color=black, arrowsize=0.8];
+
+        browser [label="浏览器客户端"];
+        simulator [label="传感器数据模拟器"];
+        layer1 [label="前端管理平台
+仪表盘 实时监测 历史分析 报警管理 桥梁概览
+养护任务 维修记录 我的工作台 联动统计 系统日志 系统设置", width=10];
+        layer2 [label="通信层
+管理接口通信
+实时推送通信", width=10];
+        layer3 [label="后端系统
+控制器层 服务层 数据访问层", width=10];
+        layer4 [label="数据库层
+用户权限表 桥梁传感器表 监测数据表 报警维护表 系统支撑表", width=10];
+        browser -> layer1 [label="访问页面"];
+        layer1 -> layer2 [label="管理接口"];
+        layer2 -> layer3 [label="接口调用"];
+        layer3 -> layer4 [label="数据读写"];
+        simulator -> layer3 [label="实时接入"];
+        layer3 -> layer1 [label="实时推送"];
+        {rank=same; browser; layer1; simulator;}
+
+        }

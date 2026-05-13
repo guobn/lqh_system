@@ -1,0 +1,24 @@
+digraph G {
+          graph [rankdir=TB, bgcolor=white, nodesep=0.4, ranksep=0.55, pad=0.25, splines=ortho];
+          node [shape=box, fontname="SimSun", fontsize=13, color=black, style=solid, fillcolor=white];
+          edge [fontname="SimSun", fontsize=12, color=black, arrowsize=0.8];
+
+        layer1 [label="前端展示层
+页面模块 仪表盘 实时监测 历史分析 报警管理 联动统计 桥梁概览 工作台 养护任务 维修记录 系统日志 设置
+接口模块 管理接口客户端 实时客户端
+可视化组件 图表组件 页面组件", width=12];
+        layer2 [label="接口与通信层
+控制器 认证 用户 桥梁 传感器 监测数据 历史数据 报警 养护任务 维修记录 桥梁分析 统计 日志
+实时通信 实时消息中心 中间件接入", width=12];
+        layer3 [label="业务服务层
+用户服务 桥梁服务 传感器服务 监测处理服务 实时推送服务 历史分析服务 报警服务 养护任务服务 维修记录服务 桥梁分析服务 统计服务 日志服务
+工具服务 令牌服务 密码处理", width=12];
+        layer4 [label="数据持久层
+实体模型 用户 角色 权限 桥梁 传感器 监测数据 分析数据 报警记录 养护任务 维修记录 系统日志
+数据访问 上下文 对象关系映射
+数据库 SQL Server", width=12];
+        layer1 -> layer2 [label="调用"];
+        layer2 -> layer3 [label="业务处理"];
+        layer3 -> layer4 [label="持久化"];
+
+        }

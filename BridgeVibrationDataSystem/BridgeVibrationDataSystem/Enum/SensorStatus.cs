@@ -1,0 +1,25 @@
+﻿namespace Cms.WebApi.Enum
+{
+    public enum SensorStatus
+    {
+        /// <summary>
+        /// 正常
+        /// </summary>
+        NORMA = 0,
+
+        /// <summary>
+        /// 警告
+        /// </summary>
+        WARNING = 1,
+
+        /// <summary>
+        /// 故障
+        /// </summary>
+        ERROR = 2,
+
+        /// <summary>
+        /// 离线
+        /// </summary>
+        OFFLINE = 3
+    }
+}

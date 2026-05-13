@@ -1,0 +1,41 @@
+digraph G {
+          graph [rankdir=LR, bgcolor=white, splines=ortho, nodesep=0.45, ranksep=0.8, pad=0.25];
+          node [fontname="SimSun", fontsize=14, style=solid, color=black, fillcolor=white];
+          edge [color=black, arrowsize=0.8];
+          "监测工程师" [shape=plaintext, fontname="SimSun", fontsize=14];
+"维护工程师" [shape=plaintext, fontname="SimSun", fontsize=14];
+          subgraph cluster_system {
+            label="报警管理与处置子系统";
+            color=black;
+            style=solid;
+            penwidth=1.2;
+            uc1 [shape=ellipse, label="报警列表查询", fontname="SimSun", fontsize=14, color=black];
+uc2 [shape=ellipse, label="报警详情查看", fontname="SimSun", fontsize=14, color=black];
+uc3 [shape=ellipse, label="报警确认", fontname="SimSun", fontsize=14, color=black];
+uc4 [shape=ellipse, label="批量确认", fontname="SimSun", fontsize=14, color=black];
+uc5 [shape=ellipse, label="报警解决", fontname="SimSun", fontsize=14, color=black];
+uc6 [shape=ellipse, label="报警删除", fontname="SimSun", fontsize=14, color=black];
+uc7 [shape=ellipse, label="手工创建报警", fontname="SimSun", fontsize=14, color=black];
+uc8 [shape=ellipse, label="最新报警查看", fontname="SimSun", fontsize=14, color=black];
+uc9 [shape=ellipse, label="报警统计", fontname="SimSun", fontsize=14, color=black];
+uc10 [shape=ellipse, label="从报警创建养护任务", fontname="SimSun", fontsize=14, color=black];
+            {rank=same; uc1; uc2; uc3; uc4;}
+{rank=same; uc5; uc6; uc7;}
+{rank=same; uc8; uc9; uc10;}
+          }
+          {rank=min; "监测工程师";}
+          {rank=max; "维护工程师";}
+          "监测工程师" -> uc1 [dir=none, color=black];
+"监测工程师" -> uc2 [dir=none, color=black];
+"监测工程师" -> uc3 [dir=none, color=black];
+"监测工程师" -> uc4 [dir=none, color=black];
+"监测工程师" -> uc5 [dir=none, color=black];
+"监测工程师" -> uc6 [dir=none, color=black];
+"监测工程师" -> uc7 [dir=none, color=black];
+"监测工程师" -> uc8 [dir=none, color=black];
+"监测工程师" -> uc9 [dir=none, color=black];
+"维护工程师" -> uc1 [dir=none, color=black];
+"维护工程师" -> uc2 [dir=none, color=black];
+"维护工程师" -> uc3 [dir=none, color=black];
+"维护工程师" -> uc10 [dir=none, color=black];
+        }

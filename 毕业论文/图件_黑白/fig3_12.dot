@@ -1,0 +1,30 @@
+digraph G {
+  graph [rankdir=TB, bgcolor=white, nodesep=0.35, ranksep=0.45, pad=0.25];
+  node [fontname="SimSun", fontsize=13, color=black, style=solid, fillcolor=white];
+  edge [fontname="SimSun", fontsize=12, color=black, arrowsize=0.8];
+
+start [shape=oval, label="开始"];
+p1 [shape=box, label="监测数据入库"];
+p2 [shape=box, label="执行阈值对比"];
+d1 [shape=diamond, label="是否超限"];
+p3 [shape=box, label="自动生成报警记录"];
+p4 [shape=box, label="前端报警列表更新"];
+p5 [shape=box, label="监测工程师查看并确认报警"];
+d2 [shape=diamond, label="是否需要养护"];
+p6 [shape=box, label="创建养护任务"];
+p7 [shape=box, label="维护工程师接单并执行"];
+p8 [shape=box, label="填写维修记录"];
+p9 [shape=box, label="任务状态更新为已完成"];
+p10 [shape=box, label="报警解决并关闭记录"];
+p11 [shape=box, label="直接解决报警并关闭记录"];
+end [shape=oval, label="结束"];
+start -> p1 -> p2 -> d1;
+d1 -> p3 [label="是"];
+d1 -> end [label="否"];
+p3 -> p4 -> p5 -> d2;
+d2 -> p6 [label="是"];
+d2 -> p11 [label="否"];
+p6 -> p7 -> p8 -> p9 -> p10 -> end;
+p11 -> end;
+
+}

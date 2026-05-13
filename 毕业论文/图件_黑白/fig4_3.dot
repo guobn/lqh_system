@@ -1,0 +1,27 @@
+digraph G {
+  graph [rankdir=TB, bgcolor=white, nodesep=0.35, ranksep=0.45, pad=0.25];
+  node [fontname="SimSun", fontsize=13, color=black, style=solid, fillcolor=white];
+  edge [fontname="SimSun", fontsize=12, color=black, arrowsize=0.8];
+
+start [shape=oval, label="开始"];
+in1 [shape=parallelogram, label="模拟器客户端发送实时数据"];
+p1 [shape=box, label="进入实时接入端点"];
+p2 [shape=box, label="中间件接收文本消息"];
+p3 [shape=box, label="反序列化并判断载荷结构"];
+p4 [shape=box, label="提取数据集合并逐条遍历"];
+p5 [shape=box, label="按传感器编码查询传感器表"];
+d1 [shape=diamond, label="匹配是否成功"];
+p6 [shape=box, label="根据传感器类型映射宽表字段"];
+p7 [shape=box, label="构建监测数据实体"];
+p8 [shape=box, label="执行报警判断并生成记录"];
+p9 [shape=box, label="写入监测数据并广播"];
+p10 [shape=box, label="按桥梁分组推送到前端回调"];
+p11 [shape=box, label="记录未匹配日志"];
+end [shape=oval, label="结束"];
+start -> in1 -> p1 -> p2 -> p3 -> p4 -> p5 -> d1;
+d1 -> p6 [label="是"];
+d1 -> p11 [label="否"];
+p11 -> end;
+p6 -> p7 -> p8 -> p9 -> p10 -> end;
+
+}

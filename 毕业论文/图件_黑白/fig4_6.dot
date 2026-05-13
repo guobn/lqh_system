@@ -1,0 +1,48 @@
+digraph G {
+  graph [rankdir=TB, bgcolor=white, splines=ortho, nodesep=0.4, ranksep=0.6, pad=0.25];
+  node [shape=record, fontname="SimSun", fontsize=12, color=black, style=solid, fillcolor=white];
+  edge [fontname="SimSun", fontsize=11, color=black, arrowsize=0.8];
+
+  subgraph cluster_controller {
+    label="控制层";
+    color=black;
+    c1 [label="{传感器数据控制器| |获取全部\l按编号查询\l按桥梁查询\l}"];
+    c2 [label="{历史数据控制器| |分页查询\l聚合分析\l统计分析\l对比分析\l导出数据\l}"];
+    c3 [label="{报警控制器| |查询列表\l查看详情\l确认报警\l批量确认\l解决报警\l删除报警\l}"];
+  }
+
+  subgraph cluster_service {
+    label="服务层";
+    color=black;
+    s1 [label="{传感器监测服务|上下文\l报警服务\l实时推送服务\l日志对象\l|批量处理\l匹配传感器\l转换监测数据\l采样判断\l}"];
+    s2 [label="{实时数据服务|消息上下文\l|广播监测数据\l广播报警信息\l}"];
+    s3 [label="{报警服务|上下文\l实时推送服务\l|阈值判断与生成报警\l查询报警\l确认报警\l解决报警\l}"];
+    s4 [label="{历史数据服务|上下文\l|分页查询\l聚合分析\l统计分析\l对比分析\l导出数据\l}"];
+    s5 [label="{桥梁服务|上下文\l|查询桥梁\l新增桥梁\l修改桥梁\l删除桥梁\l}"];
+    s6 [label="{传感器服务|上下文\l|查询传感器\l按桥梁查询\l新增传感器\l修改传感器\l删除传感器\l}"];
+  }
+
+  subgraph cluster_entity {
+    label="实体层";
+    color=black;
+    e1 [label="{桥梁|桥梁编号\l桥梁名称\l位置\l桥型\l位移阈值\l应变阈值\l加速度阈值\l温湿度阈值\l风速交通阈值\l|}"];
+    e2 [label="{传感器|传感器编号\l传感器编码\l类型编号\l桥梁编号\l位置\l状态\l量程\l采样频率\l|}"];
+    e3 [label="{监测数据|数据编号\l传感器编号\l记录时间\l数值字段\l状态\l|}"];
+    e4 [label="{报警记录|报警编号\l桥梁编号\l传感器编号\l报警时间\l报警等级\l消息\l实测值\l阈值\l确认状态\l解决状态\l|}"];
+  }
+
+  c1 -> s1 [label="调用"];
+  c2 -> s4 [label="调用"];
+  c3 -> s3 [label="调用"];
+  s1 -> s3 [label="调用"];
+  s1 -> s2 [label="调用"];
+  s1 -> e1 [style=dashed, label="依赖"];
+  s1 -> e2 [style=dashed, label="依赖"];
+  s1 -> e3 [style=dashed, label="依赖"];
+  s3 -> e1 [style=dashed, label="依赖"];
+  s3 -> e4 [style=dashed, label="依赖"];
+  s4 -> e2 [style=dashed, label="依赖"];
+  s4 -> e3 [style=dashed, label="依赖"];
+  s5 -> e1 [style=dashed, label="依赖"];
+  s6 -> e2 [style=dashed, label="依赖"];
+}

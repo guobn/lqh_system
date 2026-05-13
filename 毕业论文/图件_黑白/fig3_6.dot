@@ -1,0 +1,32 @@
+digraph G {
+          graph [rankdir=LR, bgcolor=white, splines=ortho, nodesep=0.45, ranksep=0.8, pad=0.25];
+          node [fontname="SimSun", fontsize=14, style=solid, color=black, fillcolor=white];
+          edge [color=black, arrowsize=0.8];
+          "实时监测客户端" [shape=plaintext, fontname="SimSun", fontsize=14];
+"监测工程师" [shape=plaintext, fontname="SimSun", fontsize=14];
+          subgraph cluster_system {
+            label="实时监测与订阅推送子系统";
+            color=black;
+            style=solid;
+            penwidth=1.2;
+            uc1 [shape=ellipse, label="建立实时连接", fontname="SimSun", fontsize=14, color=black];
+uc2 [shape=ellipse, label="加入桥梁分组", fontname="SimSun", fontsize=14, color=black];
+uc3 [shape=ellipse, label="离开桥梁分组", fontname="SimSun", fontsize=14, color=black];
+uc4 [shape=ellipse, label="接收实时监测数据", fontname="SimSun", fontsize=14, color=black];
+uc5 [shape=ellipse, label="接收报警推送", fontname="SimSun", fontsize=14, color=black];
+uc6 [shape=ellipse, label="页面数据刷新", fontname="SimSun", fontsize=14, color=black];
+uc7 [shape=ellipse, label="图表动态更新", fontname="SimSun", fontsize=14, color=black];
+            {rank=same; uc1; uc2; uc3;}
+{rank=same; uc4; uc5;}
+{rank=same; uc6; uc7;}
+          }
+          {rank=min; "实时监测客户端";}
+          {rank=max; "监测工程师";}
+          "实时监测客户端" -> uc1 [dir=none, color=black];
+"实时监测客户端" -> uc2 [dir=none, color=black];
+"实时监测客户端" -> uc3 [dir=none, color=black];
+"实时监测客户端" -> uc4 [dir=none, color=black];
+"实时监测客户端" -> uc5 [dir=none, color=black];
+"监测工程师" -> uc6 [dir=none, color=black];
+"监测工程师" -> uc7 [dir=none, color=black];
+        }

@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36310.24
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BridgeVibrateDataSystem", "BridgeVibrateDataSystem\BridgeVibrateDataSystem.csproj", "{171BFFDF-CC52-43FE-929A-1AC0E4A88769}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{171BFFDF-CC52-43FE-929A-1AC0E4A88769}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{171BFFDF-CC52-43FE-929A-1AC0E4A88769}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{171BFFDF-CC52-43FE-929A-1AC0E4A88769}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{171BFFDF-CC52-43FE-929A-1AC0E4A88769}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {E32364C4-ED1C-4CB2-A15E-A2731B1A26F2}
+	EndGlobalSection
+EndGlobal

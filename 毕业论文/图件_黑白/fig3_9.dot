@@ -1,0 +1,39 @@
+digraph G {
+          graph [rankdir=LR, bgcolor=white, splines=ortho, nodesep=0.45, ranksep=0.8, pad=0.25];
+          node [fontname="SimSun", fontsize=14, style=solid, color=black, fillcolor=white];
+          edge [color=black, arrowsize=0.8];
+          "维护工程师" [shape=plaintext, fontname="SimSun", fontsize=14];
+          subgraph cluster_system {
+            label="维护任务与维修记录子系统";
+            color=black;
+            style=solid;
+            penwidth=1.2;
+            uc1 [shape=ellipse, label="养护任务新增", fontname="SimSun", fontsize=14, color=black];
+uc2 [shape=ellipse, label="养护任务编辑", fontname="SimSun", fontsize=14, color=black];
+uc3 [shape=ellipse, label="养护任务删除", fontname="SimSun", fontsize=14, color=black];
+uc4 [shape=ellipse, label="任务状态修改", fontname="SimSun", fontsize=14, color=black];
+uc5 [shape=ellipse, label="任务列表查询", fontname="SimSun", fontsize=14, color=black];
+uc6 [shape=ellipse, label="任务详情查看", fontname="SimSun", fontsize=14, color=black];
+uc7 [shape=ellipse, label="从报警创建任务", fontname="SimSun", fontsize=14, color=black];
+uc8 [shape=ellipse, label="维修记录新增", fontname="SimSun", fontsize=14, color=black];
+uc9 [shape=ellipse, label="维修记录编辑", fontname="SimSun", fontsize=14, color=black];
+uc10 [shape=ellipse, label="维修记录删除", fontname="SimSun", fontsize=14, color=black];
+uc11 [shape=ellipse, label="维修记录查询", fontname="SimSun", fontsize=14, color=black];
+            {rank=same; uc1; uc2; uc3; uc4;}
+{rank=same; uc5; uc6; uc7;}
+{rank=same; uc8; uc9; uc10; uc11;}
+          }
+          {rank=min; "维护工程师";}
+
+          "维护工程师" -> uc1 [dir=none, color=black];
+"维护工程师" -> uc2 [dir=none, color=black];
+"维护工程师" -> uc3 [dir=none, color=black];
+"维护工程师" -> uc4 [dir=none, color=black];
+"维护工程师" -> uc5 [dir=none, color=black];
+"维护工程师" -> uc6 [dir=none, color=black];
+"维护工程师" -> uc7 [dir=none, color=black];
+"维护工程师" -> uc8 [dir=none, color=black];
+"维护工程师" -> uc9 [dir=none, color=black];
+"维护工程师" -> uc10 [dir=none, color=black];
+"维护工程师" -> uc11 [dir=none, color=black];
+        }

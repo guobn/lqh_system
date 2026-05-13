@@ -1,0 +1,378 @@
+﻿
+<div style="margin-bottom:5px;">
+    房间号: <input type="text" id="txtRoomNo" value="8888" class="form-control" /> 
+    <button id="btnJoin" class="btn btn-primary">进入房间</button>
+    <button id="btnLeave" class="btn btn-primary">离开房间</button>
+</div>
+<div style="margin-bottom:5px;">
+    用户名: <input type="text" id="txtNickName" value="zhangsan" class="form-control" />
+</div>
+<div style="height:300px;width:600px">
+    @* <textarea style="height:100%;width:100%" id="msgList"></textarea>*@
+    <ul id="msgList">
+    </ul>
+
+    <div style="text-align: right">
+        <input type="text" id="txtMsg" value="" class="form-control" />  
+        <button id="btnSend" class="btn btn-primary">发送聊天内容</button>
+    </div>
+    <input type="file" id="iptFile" multiple class="form-control" />
+    <button id="btnSendFile" class="btn btn-primary">传送文件</button>
+    <!------------------------------------------------------------>
+    <button id="btnSendBigFile" class="btn btn-primary">传送大文件</button>
+    <div id="uploadProgress"></div>
+    <div id="messageContent"></div>
+</div>
+<script src="/lib/jquery/dist/jquery.min.js"></script>
+<script>
+           // 心跳检测与重连相关的变量声明。
+        let heartbeatTimer = null;// 心跳发送定时器
+    let heartbeatInterval = 5000;// 心跳发送时间间隔(毫秒)
+    let timeoutTimer = null; // 心跳超时检测定时器
+    let heartbeatTimeout = 30000;// 心跳超时时间（毫秒）；
+    let reconnectInterval = 1000;// 初始重连间隔
+    let shouleReconnect =true ;// 控制是否重新链接
+    let maxReconnectInterval = 30000 ;// 最大重连时间间隔。
+    function connection(){
+        // 启动心跳检测机制。
+    function startHearbeat(){
+        // 定时发送心跳
+        heartbeatTimer = setInterval(function(){
+            if(WEB_SOCKET.readyState===WebSocket.OPEN){
+                WEB_SOCKET.send("heartbeat");
+            }
+
+        },heartbeatInterval)
+
+        // 初始化超时检测。，在30秒钟后会断掉与服务端的链接。当然，每次从服务端返回，heartbeat_ack信息，也就是心跳确认的信息
+        // 都需要把该方法调用一下，重新计时。
+        resetHeartbeatTimeOut();
+    }
+
+        //  重置心跳超时计时器
+    function resetHeartbeatTimeOut(){
+        // 当重置心跳超时计时器的时候，先将上次的定时器清除。
+        if(timeoutTimer){
+            clearTimeout(timeoutTimer);
+        }
+        timeoutTimer = setTimeout(function(){
+            // ---------为了看到这个效果，可以把浏览器网络断掉。
+         //console.log("心跳超时，主动断开链接");
+         alert("网络异常，请稍后尝试");
+         WEB_SOCKET.close();
+
+        },heartbeatTimeout)
+    }
+
+
+
+        // 处理断开链接,（可以将服务端停掉）
+
+    function handleDisconnect(){
+        // 清理定时器
+        if(heartbeatTimer) {
+            clearInterval(heartbeatTimer);
+        }
+        //if(timeoutTimer){
+          //  clearTimeout(timeoutTimer);
+        //}
+        // 进行重新链接
+        if(shouleReconnect){
+            setTimeout(function(){
+             console.log("尝试重新链接");
+               connection();//------------重新调用connection方法。重新链接服务端，但是如果服务端停了，就无法链接上服务器，这时候会不断地触发onclose事件，在对应的回调函数中，又调用了handleDisconnect方法。而这时候的shouleReconnect变量的值还是true,继续开启定时器(先将之前的定时器清除掉。).当然，每次开启定时器，让其等待的时间是不固定的。是按照递增间隔尝试重连（指数退避重连）
+                //这样每次重连失败后，等待的时间都会逐渐增加。这种策略有助于减轻服务器的压力，同时给予网络恢复的机会。
+                // 问题是：这里会不断调用connection函数进行重新链接，我们可以规定只链接5次，如果5次还是链不上服务器，弹出一个对话框给用户提示。这里大家自己实现。
+                reconnectInterval = Math.min(reconnectInterval*2,maxReconnectInterval);
+
+            },reconnectInterval)
+        }
+
+    }
+
+      // 主动断开链接
+    function disConnection(){
+        shouleReconnect = false;
+        WEB_SOCKET.close();
+    }
+
+
+
+            let server = 'ws://localhost:5103'; //如果开启了https则这里是wss
+    // 根据上面指定的服务地址，创建WebSocket对象
+    let WEB_SOCKET = new WebSocket(server + '/ws');
+    WEB_SOCKET.onopen = function(){
+        const li = $("<li>客户端与服务端建立链接</li>")
+        $("#msgList").append(li);
+
+          reconnectInterval = 1000;
+      startHearbeat();// 开始进行心跳检测。
+
+    }
+    WEB_SOCKET.onmessage = function(env){
+        if(env.data){
+            if(env.data ==="heartbeat_ack"){
+          // 接收服务端返回的心跳确认信息，然后重置超时时间。重新创建setTimeout定时器。
+          resetHeartbeatTimeOut();
+          }else{
+                const li =$("<li>"+env.data+"</li>");
+                 $("#msgList").append(li);
+          }
+
+          
+        }
+    }
+    WEB_SOCKET.onerror = function(){
+          const li =$("<li> 链接异常 </li>");
+             $("#msgList").append(li);
+    }
+    WEB_SOCKET.onclose = function(){
+        console.log("链接关闭");
+        // 清理定时器，让客户端重新与服务端建立链接。
+       handleDisconnect();
+    }
+    const btnJoin = document.querySelector("#btnJoin");
+    const txtRoomNo = document.querySelector("#txtRoomNo");
+    const txtNickName = document.querySelector("#txtNickName");
+    const txtMsg = document.querySelector("#txtMsg");
+    const btnLeave = document.querySelector("#btnLeave");
+    const iptFile = document.querySelector("#iptFile");
+    // 进入房间
+    btnJoin.addEventListener("click",function(){
+        const obj = {
+            action:"join",
+            msg:txtRoomNo.value,
+            nick:txtNickName.value
+        }
+
+        WEB_SOCKET.send(JSON.stringify(obj));
+    })
+    // 发送聊天内容
+    btnSend.addEventListener("click",function(){
+           const obj = {
+            action:"send_content",
+            msg:txtMsg.value,
+            nick:txtNickName.value
+        }
+          WEB_SOCKET.send( JSON.stringify(obj));
+    })
+    // 离开房间
+    btnLeave.addEventListener("click",function(){
+         const obj = {
+            action:"leave",
+            msg:"",
+            nick:txtNickName.value
+        }
+          WEB_SOCKET.send( JSON.stringify(obj));
+        //  WEB_SOCKET.close();
+
+           disConnection();//-------------------- 调用该方法，主动断开链接
+        alert("你已经离开房间");
+    })
+    let file = null;
+    //let readData =null;
+    // 选择文件
+    iptFile.addEventListener("change",function(){
+       file = this.files[0];
+       // const fileReader = new FileReader();
+       // 当fileReader对象通过readAsArrayBuffer方法读取完文件后，会自动触发onload事件。
+       // fileReader.onload = function(e){
+       //   readData =  e.target.result;获取读取到文件的ArrayBuffer
+       //  let fileName =  file.name;
+       //  WEB_SOCKET.send("xxx$$,"+fileName);
+       // }
+
+       // fileReader.readAsArrayBuffer(file);
+    })
+    const btnSendFile = document.querySelector("#btnSendFile");
+    btnSendFile.addEventListener("click",function(){
+       WEB_SOCKET.send(readData);
+    });
+
+    const btnSendBigFile = document.querySelector("#btnSendBigFile");
+    // 上传大文件
+    btnSendBigFile.addEventListener("click",function(){
+        if(file===null){
+            alert("请选择传输的文件");
+            return;
+        }
+        new UploaderOperator();
+    })
+
+    // 构造函数。(构造函数的首字母大写。构造函数必须通过new关键字来调用（构造函数是用来创建对象的）。)
+    function UploaderOperator(){
+        this.fileReader = new FileReader();
+        this.file = file;
+        this.step = 1024*256; // 每次截取文件块大小。
+        this.currentLoad= 0;// 表示每次截取文件块的起始位置
+        this.totalSize = file.size;// 文件的大小
+        this.enableReader = true;// 表示是否继续传输文件
+        this.createItem(); // 创建暂停，继续，进度条
+        this.bindReader();// 给FileReader对象绑定onload事件。
+    }
+    // 每一个构造函数都有一个prototype属性，该属性取值是一个对象，该对象叫做原型对象。
+    UploaderOperator.prototype  = {
+        createItem:function(){
+            let _this = this;
+            const div =document.createElement("div");
+            // 创建暂停传输按钮
+            const stopBtn = document.createElement("input");
+            stopBtn.value = "暂停";
+            stopBtn.type = "button";
+            stopBtn.onclick = function(){
+                _this.stop();
+            };
+            div.appendChild(stopBtn);
+
+            // 创建了继续传输的按钮。
+            const continueBtn = document.createElement("input");
+            continueBtn.value = "继续";
+            continueBtn.type = "button";
+            continueBtn.onclick = function(){
+                _this.continue();
+            }
+            div.appendChild(continueBtn);
+
+            // 创建进度条
+          const progress = document.createElement("progress");
+          progress.style.width ="300px";
+          progress.max = 100;
+          progress.value = 0;
+          div.appendChild(progress);
+          _this.progressBox = progress;
+
+          //创建span元素，展示进度条上的数字变化。
+
+          const span = document.createElement("span");
+
+          _this.statusBox = span;
+           div.appendChild(span);
+           const uploadProgress = document.querySelector("#uploadProgress");
+           uploadProgress.appendChild(div);
+
+
+        },
+
+        //暂停传输文件
+        stop:function(){
+            this.enableReader = false;
+             let percentValue = this.percent(this.currentLoad / this.totalSize); // 计算百分比
+            if (percentValue !== '100%') {
+                // 暂停读取文件，文件还没有读到100%,所以调用showInfo方法，展示如下内容。
+                this.showInfo("<div class=\"noticeMessageInContainer\">读取终止，已读取：" + percentValue + "</div>");
+             }
+
+            this.fileReader.abort();// 终止fileReader读取文件。
+
+        },
+        // 继续传输文件
+        continue:function(){
+
+            let percentValue = this.percent(this.currentLoad / this.totalSize); // 计算百分比
+            if (percentValue !== '100%') 
+            {
+                 this.enableReader = true;
+                 this.readBlob();// 截取下一个文件块，并且进行读取。
+                   // 展示继续读取文件内容的日志信息。
+                 this.showInfo("<div class=\"noticeMessageInContainer\">读取继续，已读取：" + percentValue + "</div>");
+            }else{
+                 this.enableReader = false;
+
+            }
+
+        },
+        // 截取下一个文件块，并且进行读取。
+        readBlob:function(){
+            // 截取文件块
+            let blob = this.file.slice(this.currentLoad,this.currentLoad+this.step);
+
+            this.fileReader.readAsArrayBuffer(blob);//读取文件块
+        },
+        // 给FileReader绑定了load事件
+        bindReader:function(){
+            let _this = this;
+            let reader = this.fileReader;
+            let webSocketFileInstance = WEB_SOCKET;
+            reader.onload = function(e){
+                if(_this.enableReader===false){
+                    return;
+                }
+                 if (webSocketFileInstance.bufferedAmount >= _this.step * 20) {
+                     setTimeout(function () {
+                         // e.loaded: 已加载的字节数
+                         _this.loadSuccess(e.loaded);
+                     }, 5);
+                 }else{
+                       //e.loaded: 获取fileReader对象实际读取到文件块的字节数。
+                    _this.loadSuccess(e.loaded);// 对读取到的文件进行处理（发送到服务端）
+                 }
+
+               }
+            // 
+            this.readBlob();
+        },
+
+        //
+
+        loadSuccess:function(currentReadLength){
+             let webSocketFileInstance = WEB_SOCKET;
+            // 读取到文件块数据
+            let blob =  this.fileReader.result;
+            if( this.currentLoad<=0){
+                // 发送文件名
+                webSocketFileInstance.send("xxx$$,"+this.file.name);
+            }
+            // 发送文件块
+            webSocketFileInstance.send(blob);
+            // 修改截取文件块的起始位置。
+            this.currentLoad = this.currentLoad + currentReadLength;
+            // 如果起始位置小于总的文件大小，截取下一块，并且进行读取。
+            if(this.currentLoad < this.totalSize){
+                 this.readBlob();
+            }else{
+                   //发送读取完成
+                 webSocketFileInstance.send("[file:{(:finished:)}200]");
+                 this.showInfo('<div class=\"fileUploadedFinished\">文件名：'+ this.file.name + '，文件大小：【' + (this.currentLoad / (1024 * 1024)).toFixed(3) + '】M</div>');
+            }
+           this.showProgress();
+           
+
+        },
+
+            //显示进度
+         showProgress: function () {
+             var _this = this;
+             var percent = ((_this.currentLoad / _this.totalSize) * 100).toFixed();
+             // 修改进度条的值.
+             _this.progressBox.value = percent;
+             // 展示百分比值。
+             _this.statusBox.innerHTML = percent;
+         },
+
+        //计算百分比
+         percent: function (data) {
+             if (data == 0) { return 0; }
+             var valuePercent = Number(data * 100).toFixed();
+             valuePercent += "%";
+             return valuePercent;
+         },
+
+          //显示日志信息
+         showInfo: function (data) {
+             let html = "";
+             let messageContent = document.querySelector("#messageContent"); // 获取页面上的messageContent这个div元素
+             html += data; // 拼接展示的内容
+            messageContent.innerHTML = messageContent.innerHTML + html;  // 在messageContent这个div元素上展示日志信息。
+
+         },
+
+
+     }
+    }
+    connection();
+
+
+   
+   
+
+</script>

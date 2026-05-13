@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<mxfile host="app.diagrams.net" agent="Codex" version="26.0.0">
+  <diagram id="diagram-1" name="图4-2_系统分层模块图">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="展示层&#10;Dashboard / Realtime / History / Alarm / Task / Log" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="260" y="40" width="700" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="接口与通信层&#10;Controller / SignalR Hub / WebSocket Middleware" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="260" y="180" width="700" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="业务服务层&#10;用户 / 桥梁 / 传感器 / 历史分析 / 报警 / 任务 / 日志 / AI" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="260" y="320" width="700" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="数据持久层&#10;Entity / DbContext / SQL Server" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="260" y="460" width="700" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="依赖" style="endArrow=block;rounded=1;whiteSpace=wrap;html=1;strokeColor=#000000;orthogonalLoop=1;jettySize=auto;" edge="1" parent="1" source="2" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="依赖" style="endArrow=block;rounded=1;whiteSpace=wrap;html=1;strokeColor=#000000;orthogonalLoop=1;jettySize=auto;" edge="1" parent="1" source="3" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="依赖" style="endArrow=block;rounded=1;whiteSpace=wrap;html=1;strokeColor=#000000;orthogonalLoop=1;jettySize=auto;" edge="1" parent="1" source="4" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

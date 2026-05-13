@@ -1,0 +1,40 @@
+digraph G {
+          graph [rankdir=LR, bgcolor=white, splines=ortho, nodesep=0.45, ranksep=0.8, pad=0.25];
+          node [fontname="SimSun", fontsize=14, style=solid, color=black, fillcolor=white];
+          edge [color=black, arrowsize=0.8];
+          "系统管理员" [shape=plaintext, fontname="SimSun", fontsize=14];
+"监测工程师" [shape=plaintext, fontname="SimSun", fontsize=14];
+"维护工程师" [shape=plaintext, fontname="SimSun", fontsize=14];
+"普通操作员" [shape=plaintext, fontname="SimSun", fontsize=14];
+          subgraph cluster_system {
+            label="工作台与系统支撑子系统";
+            color=black;
+            style=solid;
+            penwidth=1.2;
+            uc1 [shape=ellipse, label="个人资料查看", fontname="SimSun", fontsize=14, color=black];
+uc2 [shape=ellipse, label="我的任务查看", fontname="SimSun", fontsize=14, color=black];
+uc3 [shape=ellipse, label="我的记录查看", fontname="SimSun", fontsize=14, color=black];
+uc4 [shape=ellipse, label="报警任务联动统计", fontname="SimSun", fontsize=14, color=black];
+uc5 [shape=ellipse, label="桥梁分析类型查询", fontname="SimSun", fontsize=14, color=black];
+uc6 [shape=ellipse, label="桥梁分析记录管理", fontname="SimSun", fontsize=14, color=black];
+uc7 [shape=ellipse, label="系统日志查看", fontname="SimSun", fontsize=14, color=black];
+uc8 [shape=ellipse, label="系统日志详情查看", fontname="SimSun", fontsize=14, color=black];
+            {rank=same; uc1; uc2; uc3;}
+{rank=same; uc4; uc5; uc6;}
+{rank=same; uc7; uc8;}
+          }
+          {rank=min; "系统管理员"; "监测工程师";}
+          {rank=max; "维护工程师"; "普通操作员";}
+          "系统管理员" -> uc1 [dir=none, color=black];
+"系统管理员" -> uc7 [dir=none, color=black];
+"系统管理员" -> uc8 [dir=none, color=black];
+"监测工程师" -> uc1 [dir=none, color=black];
+"监测工程师" -> uc4 [dir=none, color=black];
+"监测工程师" -> uc5 [dir=none, color=black];
+"监测工程师" -> uc6 [dir=none, color=black];
+"维护工程师" -> uc1 [dir=none, color=black];
+"维护工程师" -> uc2 [dir=none, color=black];
+"维护工程师" -> uc3 [dir=none, color=black];
+"普通操作员" -> uc1 [dir=none, color=black];
+"普通操作员" -> uc2 [dir=none, color=black];
+        }

@@ -1,0 +1,36 @@
+digraph G {
+          graph [rankdir=LR, bgcolor=white, splines=ortho, nodesep=0.45, ranksep=0.8, pad=0.25];
+          node [fontname="SimSun", fontsize=14, style=solid, color=black, fillcolor=white];
+          edge [color=black, arrowsize=0.8];
+          "系统管理员" [shape=plaintext, fontname="SimSun", fontsize=14];
+"监测工程师" [shape=plaintext, fontname="SimSun", fontsize=14];
+          subgraph cluster_system {
+            label="传感器与类型管理子系统";
+            color=black;
+            style=solid;
+            penwidth=1.2;
+            uc1 [shape=ellipse, label="传感器类型新增", fontname="SimSun", fontsize=14, color=black];
+uc2 [shape=ellipse, label="传感器类型查询", fontname="SimSun", fontsize=14, color=black];
+uc3 [shape=ellipse, label="传感器新增", fontname="SimSun", fontsize=14, color=black];
+uc4 [shape=ellipse, label="传感器编辑", fontname="SimSun", fontsize=14, color=black];
+uc5 [shape=ellipse, label="传感器删除", fontname="SimSun", fontsize=14, color=black];
+uc6 [shape=ellipse, label="传感器状态更新", fontname="SimSun", fontsize=14, color=black];
+uc7 [shape=ellipse, label="传感器树查询", fontname="SimSun", fontsize=14, color=black];
+uc8 [shape=ellipse, label="按桥梁查询传感器", fontname="SimSun", fontsize=14, color=black];
+uc9 [shape=ellipse, label="设备统计", fontname="SimSun", fontsize=14, color=black];
+            {rank=same; uc1; uc2; uc3;}
+{rank=same; uc4; uc5; uc6;}
+{rank=same; uc7; uc8; uc9;}
+          }
+          {rank=min; "系统管理员";}
+          {rank=max; "监测工程师";}
+          "系统管理员" -> uc1 [dir=none, color=black];
+"系统管理员" -> uc2 [dir=none, color=black];
+"系统管理员" -> uc3 [dir=none, color=black];
+"系统管理员" -> uc4 [dir=none, color=black];
+"系统管理员" -> uc5 [dir=none, color=black];
+"系统管理员" -> uc6 [dir=none, color=black];
+"监测工程师" -> uc7 [dir=none, color=black];
+"监测工程师" -> uc8 [dir=none, color=black];
+"监测工程师" -> uc9 [dir=none, color=black];
+        }

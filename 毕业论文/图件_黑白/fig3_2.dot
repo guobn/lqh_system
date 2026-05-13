@@ -1,0 +1,38 @@
+digraph G {
+          graph [rankdir=LR, bgcolor=white, splines=ortho, nodesep=0.45, ranksep=0.8, pad=0.25];
+          node [fontname="SimSun", fontsize=14, style=solid, color=black, fillcolor=white];
+          edge [color=black, arrowsize=0.8];
+          "系统管理员" [shape=plaintext, fontname="SimSun", fontsize=14];
+"普通用户" [shape=plaintext, fontname="SimSun", fontsize=14];
+          subgraph cluster_system {
+            label="用户与权限管理子系统";
+            color=black;
+            style=solid;
+            penwidth=1.2;
+            uc1 [shape=ellipse, label="用户注册", fontname="SimSun", fontsize=14, color=black];
+uc2 [shape=ellipse, label="用户登录", fontname="SimSun", fontsize=14, color=black];
+uc3 [shape=ellipse, label="刷新令牌", fontname="SimSun", fontsize=14, color=black];
+uc4 [shape=ellipse, label="退出登录", fontname="SimSun", fontsize=14, color=black];
+uc5 [shape=ellipse, label="用户信息修改", fontname="SimSun", fontsize=14, color=black];
+uc6 [shape=ellipse, label="角色分配", fontname="SimSun", fontsize=14, color=black];
+uc7 [shape=ellipse, label="密码修改", fontname="SimSun", fontsize=14, color=black];
+uc8 [shape=ellipse, label="用户列表查询", fontname="SimSun", fontsize=14, color=black];
+uc9 [shape=ellipse, label="用户创建", fontname="SimSun", fontsize=14, color=black];
+uc10 [shape=ellipse, label="用户删除", fontname="SimSun", fontsize=14, color=black];
+            {rank=same; uc1; uc2; uc3; uc4;}
+{rank=same; uc5; uc6; uc7;}
+{rank=same; uc8; uc9; uc10;}
+          }
+          {rank=min; "系统管理员";}
+          {rank=max; "普通用户";}
+          "普通用户" -> uc1 [dir=none, color=black];
+"普通用户" -> uc2 [dir=none, color=black];
+"普通用户" -> uc3 [dir=none, color=black];
+"普通用户" -> uc4 [dir=none, color=black];
+"普通用户" -> uc5 [dir=none, color=black];
+"普通用户" -> uc7 [dir=none, color=black];
+"系统管理员" -> uc8 [dir=none, color=black];
+"系统管理员" -> uc9 [dir=none, color=black];
+"系统管理员" -> uc10 [dir=none, color=black];
+"系统管理员" -> uc6 [dir=none, color=black];
+        }

@@ -1,0 +1,35 @@
+digraph G {
+  graph [rankdir=TB, bgcolor=white, nodesep=0.35, ranksep=0.45, pad=0.25];
+  node [fontname="SimSun", fontsize=13, color=black, style=solid, fillcolor=white];
+  edge [fontname="SimSun", fontsize=12, color=black, arrowsize=0.8];
+
+start [shape=oval, label="开始"];
+in1 [shape=parallelogram, label="前端页面提交查询条件"];
+p1 [shape=box, label="控制器接收请求"];
+d1 [shape=diamond, label="查询类型"];
+p2 [shape=box, label="分页查询并返回分页结果"];
+p3 [shape=box, label="聚合分析并返回统计序列"];
+p4 [shape=box, label="统计分析并计算最大最小平均值"];
+p5 [shape=box, label="多传感器联查并返回对比数据"];
+d2 [shape=diamond, label="导出格式"];
+p6 [shape=box, label="生成表格文件"];
+p7 [shape=box, label="生成电子表格文件"];
+p8 [shape=box, label="前端下载并渲染图表"];
+end [shape=oval, label="结束"];
+start -> in1 -> p1 -> d1;
+d1 -> p2 [label="分页查询"];
+d1 -> p3 [label="聚合分析"];
+d1 -> p4 [label="统计分析"];
+d1 -> p5 [label="对比分析"];
+d1 -> d2 [label="导出"];
+d2 -> p6 [label="表格文件"];
+d2 -> p7 [label="电子表格"];
+p2 -> p8;
+p3 -> p8;
+p4 -> p8;
+p5 -> p8;
+p6 -> p8;
+p7 -> p8;
+p8 -> end;
+
+}

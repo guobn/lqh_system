@@ -1,0 +1,22 @@
+# Visual Studio
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.vs/
+*.DotSettings
+
+# Node
+node_modules/
+dist/
+
+# Build
+msbuild_diag.txt
+
+# IDE
+.trae/
+
+# OS
+.DS_Store
+Thumbs.db

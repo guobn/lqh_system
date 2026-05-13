@@ -1,0 +1,42 @@
+digraph G {
+  graph [rankdir=LR, bgcolor=white, splines=ortho, nodesep=0.45, ranksep=0.75, pad=0.25];
+  node [shape=record, fontname="SimSun", fontsize=12, color=black, style=solid, fillcolor=white];
+  edge [fontname="SimSun", fontsize=11, color=black, arrowsize=0.7];
+
+  user [label="{用户|用户编号 主键\l登录名\l密码摘要\l姓名\l联系方式\l}"];
+  role [label="{角色|角色编号 主键\l角色名称\l说明\l}"];
+  perm [label="{权限|权限编号 主键\l权限名称\l说明\l}"];
+  userrole [label="{用户角色|编号 主键\l用户编号 外键\l角色编号 外键\l}"];
+  roleperm [label="{角色权限|编号 主键\l角色编号 外键\l权限编号 外键\l}"];
+
+  bridge [label="{桥梁|桥梁编号 主键\l桥梁名称\l位置\l桥型\l位移阈值\l应变阈值\l温湿度阈值\l风速交通阈值\l}"];
+  sensortype [label="{传感器类型|类型编号 主键\l类型名称\l单位\l说明\l}"];
+  sensor [label="{传感器|传感器编号 主键\l传感器编码\l类型编号 外键\l桥梁编号 外键\l安装位置\l状态\l采样频率\l}"];
+  sensordata [label="{监测数据|数据编号 主键\l传感器编号 外键\l记录时间\l数值一至数值六\l整型值\l状态\l}"];
+
+  analysistype [label="{分析类型|类型编号 主键\l类型名称\l间隔天数\l}"];
+  analysis [label="{桥梁分析数据|分析编号 主键\l桥梁编号 外键\l分析类型编号 外键\l分析时间\l健康指数\l各项评分\l}"];
+
+  alarm [label="{报警记录|报警编号 主键\l桥梁编号 外键\l传感器编号 外键\l报警时间\l报警等级\l实测值\l阈值\l确认状态\l解决状态\l}"];
+  task [label="{养护任务|任务编号 主键\l桥梁编号 外键\l标题\l优先级\l状态\l指派人\l完成时间\l}"];
+  record [label="{维修记录|记录编号 主键\l桥梁编号 外键\l任务编号 外键\l维修日期\l维修类型\l执行人\l费用\l}"];
+  log [label="{系统日志|日志编号 主键\l用户编号 外键\l操作时间\l操作类型\l详细信息\l地址\l}"];
+
+  user -> userrole [label="一对多"];
+  role -> userrole [label="一对多"];
+  role -> roleperm [label="一对多"];
+  perm -> roleperm [label="一对多"];
+
+  bridge -> sensor [label="一对多"];
+  sensortype -> sensor [label="一对多"];
+  sensor -> sensordata [label="一对多"];
+
+  bridge -> alarm [label="一对多"];
+  sensor -> alarm [label="一对多"];
+  bridge -> task [label="一对多"];
+  task -> record [label="一对多"];
+  bridge -> record [label="一对多"];
+  bridge -> analysis [label="一对多"];
+  analysistype -> analysis [label="一对多"];
+  user -> log [label="一对多"];
+}

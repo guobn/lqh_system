@@ -1,0 +1,257 @@
+@using BridgeVibrateDataSystem.Services
+@using BridgeVibrateDataSystem.Models.Sensor
+@using static BridgeVibrateDataSystem.Models.Sensor.SensorState
+@{
+    ViewData["Title"] = "配置管理";
+    var bridges = ViewBag.Bridges as List<BridgeInfo> ?? new List<BridgeInfo>();
+    var currentBridgeId = ViewBag.CurrentBridgeId as int? ?? 0;
+    var sensors = ViewBag.Sensors as List<SensorConfiguration> ?? new List<SensorConfiguration>();
+}
+
+<div class="container mt-4">
+    <h2>传感器模拟器配置管理</h2>
+    
+    <!-- 后端连接设置 -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>后端API连接设置</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <input type="text" id="backendUrl" class="form-control" value="http://localhost:5103/api" placeholder="后端API地址" />
+                </div>
+                <div class="col-md-4">
+                    <button class="btn btn-primary" onclick="setBackendUrl()">设置地址</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 桥梁选择 -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>桥梁选择</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <select id="bridgeSelect" class="form-select">
+                        <option value="">-- 请选择桥梁 --</option>
+                        @foreach (var bridge in bridges)
+                        {
+                            <option value="@bridge.BridgeId" selected="@(bridge.BridgeId == currentBridgeId ? "selected" : null)">
+                                @bridge.BridgeName (@bridge.Location)
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <button class="btn btn-success" onclick="loadBridge()">加载桥梁配置</button>
+                    <button class="btn btn-info" onclick="refreshBridgeList()">刷新列表</button>
+                </div>
+            </div>
+            
+            @if (currentBridgeId > 0)
+            {
+                <div class="alert alert-info mt-3">
+                    当前已加载桥梁 ID: <strong>@currentBridgeId</strong>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- 传感器管理 -->
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">传感器管理</h5>
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addSensorModal">
+                + 添加传感器
+            </button>
+        </div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>传感器ID</th>
+                        <th>类型</th>
+                        <th>位置</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="sensorTable">
+                    @foreach (var sensor in sensors)
+                    {
+                        <tr>
+                            <td>@sensor.SensorId</td>
+                            <td>@sensor.SensorType</td>
+                            <td>@sensor.Location</td>
+                            <td>
+                                @if (sensor.Status == SensorState.Online)
+                                {
+                                    <span class="badge bg-success">在线</span>
+                                }
+                                else if (sensor.Status == SensorState.Offline)
+                                {
+                                    <span class="badge bg-secondary">离线</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">故障</span>
+                                }
+                            </td>
+                            <td>
+                                <button class="btn btn-danger btn-sm" onclick="removeSensor('@sensor.SensorId')">删除</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 状态信息 -->
+    <div class="card">
+        <div class="card-header">
+            <h5>当前状态</h5>
+        </div>
+        <div class="card-body">
+            <pre id="statusInfo" class="bg-light p-3">点击"获取状态"查看当前配置...</pre>
+            <button class="btn btn-secondary" onclick="getStatus()">获取状态</button>
+        </div>
+    </div>
+</div>
+
+<!-- 添加传感器模态框 -->
+<div class="modal fade" id="addSensorModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">添加传感器</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">传感器ID</label>
+                    <input type="text" id="newSensorId" class="form-control" placeholder="例如: VIB-004" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">传感器类型</label>
+                    <select id="newSensorType" class="form-select">
+                        <option value="Temperature">温度传感器</option>
+                        <option value="Humidity">湿度传感器</option>
+                        <option value="WindSpeed">风速传感器</option>
+                        <option value="Pressure">气压传感器</option>
+                        <option value="Vibration">振动传感器</option>
+                        <option value="Traffic">交通传感器</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">安装位置</label>
+                    <input type="text" id="newSensorLocation" class="form-control" placeholder="例如: 桥墩A" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="addSensor()">添加</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // 设置后端地址
+        function setBackendUrl() {
+            const url = document.getElementById('backendUrl').value;
+            fetch('/Configuration/SetBackendUrl', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url: url })
+            })
+            .then(r => r.json())
+            .then(data => {
+                alert(data.message);
+            });
+        }
+
+        // 加载桥梁配置
+        function loadBridge() {
+            const bridgeId = document.getElementById('bridgeSelect').value;
+            if (!bridgeId) {
+                alert('请先选择桥梁');
+                return;
+            }
+            
+            fetch('/Configuration/LoadBridge', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `bridgeId=${bridgeId}`
+            })
+            .then(r => r.json())
+            .then(data => {
+                alert(data.message);
+                if (data.success) {
+                    location.reload();
+                }
+            });
+        }
+
+        // 刷新桥梁列表
+        function refreshBridgeList() {
+            location.reload();
+        }
+
+        // 添加传感器
+        function addSensor() {
+            const sensor = {
+                sensorId: document.getElementById('newSensorId').value,
+                sensorType: document.getElementById('newSensorType').value,
+                location: document.getElementById('newSensorLocation').value
+            };
+
+            fetch('/Configuration/AddSensor', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(sensor)
+            })
+            .then(r => r.json())
+            .then(data => {
+                alert(data.message);
+                if (data.success) {
+                    location.reload();
+                }
+            });
+        }
+
+        // 删除传感器
+        function removeSensor(sensorId) {
+            if (!confirm(`确定要删除传感器 ${sensorId} 吗？`)) {
+                return;
+            }
+
+            fetch('/Configuration/RemoveSensor', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `sensorId=${sensorId}`
+            })
+            .then(r => r.json())
+            .then(data => {
+                alert(data.message);
+                if (data.success) {
+                    location.reload();
+                }
+            });
+        }
+
+        // 获取状态
+        function getStatus() {
+            fetch('/Configuration/GetStatus')
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('statusInfo').textContent = JSON.stringify(data, null, 2);
+            });
+        }
+    </script>
+}
